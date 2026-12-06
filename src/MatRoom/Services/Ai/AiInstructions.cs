@@ -61,6 +61,7 @@ public static class AiInstructions
         sb.Append("\n\nRoom types: ").Append(string.Join(", ", Catalog.RoomTypes));
         sb.Append("\nFloorings: ").Append(string.Join(", ", Catalog.Floorings.Select(f => f.Id)));
         sb.Append("\nOpening types: ").Append(string.Join(", ", Catalog.OpeningTypes));
+        sb.Append("\nWall finishes (with their usual colour): ").Append(Catalog.FinishesForInstruction());
         sb.Append("\n\n## Your task and the answer (fixed)\n").Append(action switch
         {
             AiAction.Sketch => Sketch,
@@ -76,7 +77,9 @@ public static class AiInstructions
     private const string Format = """
         Units are centimetres. Coordinates are seen from above: x to the right, y DOWN (like a screen). A floor plan is
         {"walls":[{"id","a":[x,y],"b":[x,y],"t":thickness}], "openings":[{"id","wall":"<wall id>","type","at":distance from wall.a to the CENTRE of the opening,"w","h","sill","flip":bool,"side":bool}],
-         "rooms":[{"id","name","type","pts":[[x,y],...],"floor":"<flooring>","wall":"#rrggbb"}], "items":[{"id","kind","x","y","r","w","d","h","color"}]}
+         "rooms":[{"id","name","type","pts":[[x,y],...],"floor":"<flooring>","wall":"#rrggbb","finish":"<wall finish>"}], "items":[{"id","kind","x","y","r","w","d","h","color"}]}
+        - A room's "finish" and "wall" colour dress all its walls; a single wall face can differ: walls[].sides = {"n": {"finish","color"} | null, "o": {...} | null}
+          ("n" is the side the door with flip = false swings to, "o" the other one). Keep the "sides" of walls you do not change.
         - Walls are centre lines. Outer walls 30 cm thick (24 – 36), inner walls 12 cm (10 – 17). Walls meet exactly at their ends (same coordinates), so corners close.
         - Doors: door 88 x 210, doubleDoor 150 x 210, slidingDoor 120 x 210, opening 100 x 210 (sill 0). Windows: window 120 x 130 with sill 90; windowFloor 120 x 220 with sill 0.
           "flip": false = the door leaf swings to the RIGHT side when you walk along the wall from a to b on the screen (y down), i.e. towards (-dy, dx); true = to the left side. "side": false = hinge near wall.a.
@@ -101,7 +104,7 @@ public static class AiInstructions
         Furnish ONE room of the plan (its id and outline are in the situation). Place furniture from the catalog INSIDE that room's polygon, against walls where it belongs,
         clear of doors (keep the swing of a door free: a square of the door's width in front of it) and of windows for tall pieces, with real walking space.
         Choose colours that fit the style asked for and each other (item.color). Use rugs, plants and lamps to finish it. 4 to 20 items are usual.
-        Answer: {"message": "...", "items": [...], "wall": "#rrggbb" (a fitting colour for the walls of this room, optional), "floor": "<flooring>" (optional)}
+        Answer: {"message": "...", "items": [...], "wall": "#rrggbb" (a fitting colour for the walls of this room, optional), "finish": "<wall finish>" (optional), "floor": "<flooring>" (optional)}
         """;
 
     private const string Edit = """

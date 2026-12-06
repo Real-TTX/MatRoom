@@ -5,6 +5,7 @@ import { t, language } from './texts.js';
 import * as M from './model.js';
 import { createView2d } from './view2d.js';
 import { symbolSvg } from './symbols2d.js';
+import { preview } from './textures.js';
 
 const root = document.getElementById('editor');
 const data = JSON.parse(document.getElementById('plan-data').textContent);
@@ -161,7 +162,7 @@ async function ensure3d() {
   if (view3d) { return view3d; }
   if (!view3dLoading) {
     view3dLoading = import('./view3d.js').then(m => m.createView3d($('#stage3d'), store, {
-      onSelect: id => store.select(id ? [id] : []),
+      onSelect: (id, info) => { wallSide = info?.side || null; store.select(id ? [id] : []); },
       onStatus: text => { if (mode === '3d') { onStatus(text); } },
     })).then(v => { view3d = v; return v; });
   }
@@ -169,14 +170,17 @@ async function ensure3d() {
 }
 
 async function setMode(next) {
+  if (next !== '2d' && next !== '3d') { return; }
   mode = next;
   onStatus('');
-  $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === next)));
+  // the 2D/3D switch has an attribute of its own: the 3D view writes data-mode (orbit, walk, top) on its host
+  $$('[data-view-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.viewMode === next)));
   $('#stage2d').hidden = next !== '2d';
   $('#stage3d').hidden = next !== '3d';
   $('[data-hud="2d"]').hidden = next !== '2d';
   $('[data-hud="3d"]').hidden = next !== '3d';
-  root.dataset.view = next;
+  root.dataset.editorView = next;
+  renderInspector();
   $$('[data-tool]').forEach(b => { b.disabled = next === '3d' && b.dataset.tool !== 'select'; });
   const url = new URL(location.href);
   if (next === '3d') { url.searchParams.set('view', '3d'); } else { url.searchParams.delete('view'); }
@@ -246,8 +250,8 @@ document.addEventListener('keydown', e => {
 // ---- the top bar and the HUDs -------------------------------------------------------------------------------------------------------------
 
 root.addEventListener('click', async e => {
-  const modeBtn = e.target.closest('[data-mode]');
-  if (modeBtn) { setMode(modeBtn.dataset.mode); return; }
+  const modeBtn = e.target.closest('[data-view-mode]');
+  if (modeBtn) { setMode(modeBtn.dataset.viewMode); return; }
   const cam = e.target.closest('[data-cam]');
   if (cam) {
     $$('[data-cam]').forEach(b => b.setAttribute('aria-pressed', String(b === cam)));
@@ -405,6 +409,7 @@ $('[data-underlay-file]').addEventListener('change', async e => {
 
 const inspector = $('[data-inspector]');
 let lastKind = null;
+let wallSide = null;          // the face of the selected wall the inspector shows ('n' | 'o'), set by a click in 3D
 let catalogGroup = null;
 let catalogSearch = '';
 
@@ -431,7 +436,38 @@ function renderInspector() {
   inspector.innerHTML = html;
   $$('[data-swatch]', inspector).forEach(el => el.style.setProperty('--swatch', el.dataset.swatch));
   $$('[data-symbol]', inspector).forEach(el => { el.innerHTML = symbolSvg(el.dataset.symbol, { w: +el.dataset.w, d: +el.dataset.d, color: el.dataset.color, size: 56 }); });
+  fillPreviews();
   root.classList.toggle('has-selection', sel.length > 0 || view2d.tool === 'item');
+}
+
+/** The texture previews of the surface tiles, one per frame (painting a floor takes a moment; the tiles show their colour until then). */
+let previewQueue = [];
+function fillPreviews() {
+  previewQueue = $$('[data-preview]', inspector);
+  const next = () => {
+    const el = previewQueue.shift();
+    if (!el) { return; }
+    if (el.isConnected) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.src = preview(el.dataset.preview, el.dataset.id, el.dataset.color);
+      el.appendChild(img);
+    }
+    requestAnimationFrame(next);
+  };
+  requestAnimationFrame(next);
+}
+
+/** A grid of surface tiles (floorings or wall finishes) with their texture, grouped where the catalog has groups. */
+function surfaceTiles(kind, name, current, color) {
+  const cat = M.catalog();
+  // a finish with a colour of its own (brick, wood) would paint every other tile in that colour: they show their usual colour then
+  const tint = kind === 'wall' && color && !M.wallFinish(current).ownColor ? color : null;
+  const tile = (id, label, c) => `<button type="button" class="mr-surface${id === current ? ' is-on' : ''}" data-set="${name}" data-value="${id}" aria-pressed="${id === current}" title="${esc(label)}">
+      <span class="mr-surface__img" data-swatch="${esc(c)}" data-preview="${kind}" data-id="${id}" data-color="${esc(c)}"></span><span class="mr-surface__label">${esc(label)}</span></button>`;
+  if (kind === 'floor') { return `<div class="mr-surfaces">${cat.floorings.map(f => tile(f.id, f.label, f.color)).join('')}</div>`; }
+  return (cat.finishGroups || []).map(g => `<div class="mr-surface-group"><span class="mr-surface-group__label">${esc(g.label)}</span><div class="mr-surfaces">${
+    cat.finishes.filter(x => x.group === g.id).map(x => tile(x.id, x.label, x.ownColor ? x.color : (tint || x.color))).join('')}</div></div>`).join('');
 }
 
 function panel(title, iconName, body, foot = '') {
@@ -478,7 +514,24 @@ function wallPanel(w) {
       <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-do="add-opening" data-type="door">${icon('door')}<span>${esc(t('Js.Editor.AddDoor'))}</span></button>
       <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-do="add-opening" data-type="window">${icon('window')}<span>${esc(t('Js.Editor.AddWindow'))}</span></button>
     </div>`;
-  return panel(t('Js.Editor.Wall'), 'wall', body, deleteButton());
+  const plan = store.plan;
+  const faces = { n: M.faceOf(plan, w, 'n'), o: M.faceOf(plan, w, 'o') };
+  if (!wallSide || !faces[wallSide]) { wallSide = faces.n.room || !faces.o.room ? 'n' : 'o'; }
+  const face = faces[wallSide];
+  const sideLabel = f => (f.room ? f.room.name : t('Js.Editor.Outside'));
+  const sides = `<div class="mat-seg mr-sideseg" role="group" aria-label="${esc(t('Js.Editor.WallSide'))}">${['n', 'o'].map(k =>
+    `<button type="button" class="mat-seg__btn" data-wall-side="${k}" aria-pressed="${k === wallSide}">${esc(sideLabel(faces[k]))}</button>`).join('')}</div>`;
+  const finish = M.wallFinish(face.finish);
+  const skin = `<div class="mr-subpanel"><h3>${icon('palette')}${esc(t('Js.Editor.WallFinish'))}</h3>${sides}
+    <p class="mr-prop__hint">${esc(face.own ? t('Js.Editor.FaceOwn') : face.room ? t('Js.Editor.FaceFromRoom', face.room.name) : t('Js.Editor.FaceOutside'))}</p>
+    ${surfaceTiles('wall', 'side.finish', face.finish, face.color)}
+    <div class="mr-prop"><span class="mr-prop__label">${esc(t('Js.Editor.Colour'))} · ${esc(finish.label)}</span>${swatches('side.color', face.color, WALL_COLOURS)}</div>
+    <div class="mr-actions-inline">
+      ${face.room ? `<button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-do="finish-room">${icon('room-rect')}<span>${esc(t('Js.Editor.FinishWholeRoom', face.room.name))}</span></button>` : ''}
+      ${face.own ? `<button type="button" class="mat-btn mat-btn--ghost mat-btn--sm" data-do="finish-reset">${icon('restore')}<span>${esc(t('Js.Editor.FinishReset'))}</span></button>` : ''}
+    </div></div>`;
+  // in 3D the surfaces come first (that is what a click there is for), in 2D the sizes
+  return panel(t('Js.Editor.Wall'), 'wall', mode === '3d' ? skin + body : body + skin, deleteButton());
 }
 
 function openingPanel(o) {
@@ -496,15 +549,19 @@ function openingPanel(o) {
 
 function roomPanel(r) {
   const types = M.catalog().rooms.map(x => `<option value="${x.type}"${x.type === r.type ? ' selected' : ''}>${esc(x.label)}</option>`).join('');
-  const floors = M.catalog().floorings.map(f => `<button type="button" class="mr-floor-btn${f.id === r.floor ? ' is-on' : ''}" data-set="room.floor" data-value="${f.id}" aria-pressed="${f.id === r.floor}"><span class="mr-floor-btn__chip" data-swatch="${f.color}"></span><span>${esc(f.label)}</span></button>`).join('');
-  const body = `${field(t('Js.Editor.Name'), `<input class="mat-input" type="text" name="room.name" maxlength="80" value="${esc(r.name)}" />`)}
+  const head = `${field(t('Js.Editor.Name'), `<input class="mat-input" type="text" name="room.name" maxlength="80" value="${esc(r.name)}" />`)}
     ${field(t('Js.Editor.RoomType'), `<select class="mat-select" name="room.type">${types}</select>`)}
     <div class="mat-stats mr-stats"><div class="mat-stat"><span class="mat-stat__label">${esc(t('Js.Editor.Area'))}</span><span class="mat-stat__value">${esc(M.formatArea(M.areaM2(r.pts)))}</span></div>
       <div class="mat-stat"><span class="mat-stat__label">${esc(t('Js.Editor.Perimeter'))}</span><span class="mat-stat__value">${esc(M.formatLength(M.polygonPerimeter(r.pts)))}</span></div></div>
-    <div class="mr-prop"><span class="mr-prop__label">${esc(t('Js.Editor.Flooring'))}</span><div class="mr-floors">${floors}</div></div>
-    <div class="mr-prop"><span class="mr-prop__label">${esc(t('Js.Editor.WallColour'))}</span>${swatches('room.wall', r.wall, WALL_COLOURS)}</div>
-    ${data.ai ? `<button type="button" class="mat-btn mat-btn--primary mat-btn--sm mr-full" data-do="ai-furnish">${icon('sparkles')}<span>${esc(t('Js.Editor.FurnishAi'))}</span></button>` : ''}`;
-  return panel(r.name || t('Js.Editor.Room'), 'room-rect', body, deleteButton());
+`;
+  const surfaces = `<div class="mr-subpanel"><h3>${icon('top-view')}${esc(t('Js.Editor.Flooring'))}</h3>${surfaceTiles('floor', 'room.floor', r.floor, null)}</div>
+    <div class="mr-subpanel"><h3>${icon('palette')}${esc(t('Js.Editor.RoomWalls'))}</h3>
+      <p class="mr-prop__hint">${esc(t('Js.Editor.RoomWallsHint'))}</p>
+      ${surfaceTiles('wall', 'room.finish', r.finish || 'paint', r.wall)}
+      <div class="mr-prop"><span class="mr-prop__label">${esc(t('Js.Editor.WallColour'))}</span>${swatches('room.wall', r.wall, WALL_COLOURS)}</div></div>
+`;
+  const ai = `${data.ai ? `<button type="button" class="mat-btn mat-btn--primary mat-btn--sm mr-full" data-do="ai-furnish">${icon('sparkles')}<span>${esc(t('Js.Editor.FurnishAi'))}</span></button>` : ''}`;
+  return panel(r.name || t('Js.Editor.Room'), 'room-rect', mode === '3d' ? surfaces + head + ai : head + surfaces + ai, deleteButton());
 }
 
 function itemPanel(i) {
@@ -546,6 +603,35 @@ function applyProperty(name, raw) {
     return;
   }
   if (scope === 'catalog') { catalogSearch = String(raw); renderInspector(); $('[name="catalog.search"]', inspector)?.focus(); return; }
+  if (scope === 'side') {
+    const side = wallSide || 'n';
+    store.update(p => {
+      const w = p.walls.find(x => x.id === id);
+      if (!w) { return false; }
+      const now = M.faceOf(p, w, side);
+      const next = { finish: now.finish, color: now.color };
+      if (key === 'finish') {
+        const f = M.wallFinish(raw);
+        next.finish = raw;
+        // brick, stone, concrete and wood bring their own colour; paint, plaster, wallpaper and tiles keep the colour of the wall
+        if (f.ownColor || M.wallFinish(now.finish).ownColor) { next.color = f.color; }
+      } else {
+        next.color = raw;
+      }
+      w.sides = { n: w.sides?.n || null, o: w.sides?.o || null, [side]: next };
+    }, t('Js.Editor.WallFinish'));
+    return;
+  }
+  if (scope === 'room' && key === 'finish') {
+    store.update(p => {
+      const r = M.findById(p, id)?.obj;
+      if (!r) { return false; }
+      const f = M.wallFinish(raw);
+      if (f.ownColor || M.wallFinish(r.finish || 'paint').ownColor) { r.wall = f.color; }
+      r.finish = raw;
+    }, t('Js.Editor.RoomWalls'));
+    return;
+  }
   store.update(p => {
     const hit = M.findById(p, id);
     if (!hit) { return false; }
@@ -595,6 +681,8 @@ inspector.addEventListener('click', e => {
   if (set) { applyProperty(set.dataset.set, set.dataset.value); return; }
   const select = e.target.closest('[data-select]');
   if (select) { store.select([select.dataset.select]); return; }
+  const sideBtn = e.target.closest('[data-wall-side]');
+  if (sideBtn) { wallSide = sideBtn.dataset.wallSide; renderInspector(); return; }
   const group = e.target.closest('[data-group]');
   if (group) { catalogGroup = group.dataset.group || null; catalogSearch = ''; renderInspector(); return; }
   const kind = e.target.closest('[data-kind]');
@@ -624,6 +712,33 @@ inspector.addEventListener('click', e => {
       if (newId) { store.select([newId]); }
       break;
     }
+    case 'finish-room': {
+      // the finish of this face for every wall of the room: the room takes it, the own finishes of its walls towards it go
+      store.update(p => {
+        const w = p.walls.find(x => x.id === id);
+        if (!w) { return false; }
+        const face = M.faceOf(p, w, wallSide || 'n');
+        const room = face.room && p.rooms.find(r => r.id === face.room.id);
+        if (!room) { return false; }
+        room.finish = face.finish;
+        room.wall = face.color;
+        for (const other of p.walls) {
+          for (const k of ['n', 'o']) {
+            if (other.sides?.[k] && M.roomBeside(p, other, k)?.id === room.id) { other.sides[k] = null; }
+          }
+          if (other.sides && !other.sides.n && !other.sides.o) { delete other.sides; }
+        }
+      }, t('Js.Editor.WallFinish'));
+      break;
+    }
+    case 'finish-reset':
+      store.update(p => {
+        const w = p.walls.find(x => x.id === id);
+        if (!w?.sides) { return false; }
+        w.sides[wallSide || 'n'] = null;
+        if (!w.sides.n && !w.sides.o) { delete w.sides; }
+      }, t('Js.Editor.FinishReset'));
+      break;
     case 'ai-furnish': openAi('furnish', id); break;
     case 'ai-sketch': openAi('sketch'); break;
   }
@@ -642,6 +757,7 @@ let inspectorFrame = 0;
 store.subscribe(e => {
   if (e.type === 'plan' && !e.unchanged && !e.saved) { scheduleSave(); }
   if (e.type === 'history') { updateHistory(); }
+  if (e.type === 'selection' && mode === '2d') { wallSide = null; }
   if (e.type === 'selection' || e.type === 'plan') {
     cancelAnimationFrame(inspectorFrame);
     inspectorFrame = requestAnimationFrame(renderInspector);
@@ -837,5 +953,5 @@ updateHistory();
 renderInspector();
 restorePending();
 requestAnimationFrame(() => { view2d.zoomToFit(); updateZoom(); });
-if (root.dataset.view === '3d') { setMode('3d'); }
+if (root.dataset.editorView === '3d') { setMode('3d'); }
 if (root.dataset.openAi) { openAi(root.dataset.openAi); }

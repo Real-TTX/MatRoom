@@ -273,3 +273,26 @@ body.mr-editor-body { margin: 0; height: 100vh; height: 100dvh; overflow: hidden
   .mr-status { top: var(--mat-space-2); max-width: calc(100% - 2 * var(--mat-space-3)); padding: 5px 12px; font-size: var(--mat-fs-xs); border-radius: 14px; }
   .mr-ai .mat-dialog__foot .mat-btn-row { flex-wrap: nowrap; }
 }
+
+/* ---- surfaces: floorings and wall finishes with their texture -------------------------------------------------------------------- */
+.mr-sideseg { width: 100%; }
+.mr-sideseg .mat-seg__btn { flex: 1; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mr-surface-group { display: flex; flex-direction: column; gap: 6px; }
+.mr-surface-group__label { font-size: 11px; font-weight: 600; color: var(--mat-text-muted); text-transform: uppercase; letter-spacing: .04em; }
+.mr-surfaces { display: grid; grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); gap: 8px; }
+.mr-surface {
+  display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 0; border: 0; background: none; color: var(--mat-text);
+  font: inherit; font-size: 11px; line-height: 1.2; text-align: center; cursor: pointer; min-width: 0;
+}
+.mr-surface__img {
+  position: relative; display: block; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--swatch, var(--mat-surface-2));
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 10%); transition: transform .15s ease, box-shadow .15s ease;
+}
+.mr-surface__img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.mr-surface:hover .mr-surface__img { transform: translateY(-1px); }
+.mr-surface.is-on .mr-surface__img { box-shadow: 0 0 0 2px var(--mat-surface), 0 0 0 4px var(--mat-accent); }
+.mr-surface.is-on .mr-surface__label { color: var(--mat-accent-text); font-weight: 600; }
+.mr-surface__label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-surface:focus-visible { outline: none; }
+.mr-surface:focus-visible .mr-surface__img { box-shadow: var(--mat-focus-ring); }
+@media (max-width: 760px) { .mr-surfaces { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); } }

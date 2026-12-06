@@ -87,6 +87,7 @@ public static partial class PlanContent
             }
 
             wallLengths[id] = length;
+            var sides = Sides(w["sides"]);
             if (original is not null && original != id)
             {
                 renamed.TryAdd(original, id);
@@ -100,6 +101,10 @@ public static partial class PlanContent
                 ["t"] = Clamp(Number(w["t"]) ?? 12, 1, 100),
                 ["h"] = Number(w["h"]) is { } h && h > 0 ? Clamp(h, 1, 1000) : 0,
             });
+            if (sides is not null)
+            {
+                ((JsonObject)walls[^1]!)["sides"] = sides;
+            }
         }
 
         // ---- openings (only in walls that exist) ----
@@ -162,6 +167,7 @@ public static partial class PlanContent
                 ["pts"] = corners,
                 ["floor"] = floor,
                 ["wall"] = Color(r["wall"]) ?? "#f3f0ea",
+                ["finish"] = Str(r["finish"]) is { } fin && Catalog.IsWallFinish(fin) ? fin : "paint",
             });
         }
 
@@ -314,6 +320,29 @@ public static partial class PlanContent
         {
             return null;
         }
+    }
+
+    /// <summary>The finishes of the two faces of a wall ("n" towards the normal, "o" the other side): each a known finish with a colour, or nothing. Null when neither is set.</summary>
+    private static JsonObject? Sides(JsonNode? node)
+    {
+        if (node is not JsonObject o)
+        {
+            return null;
+        }
+
+        JsonNode? Side(JsonNode? s)
+        {
+            if (s is not JsonObject side || Str(side["finish"]) is not { } finish || !Catalog.IsWallFinish(finish))
+            {
+                return null;
+            }
+
+            return new JsonObject { ["finish"] = finish, ["color"] = Color(side["color"]) ?? Catalog.WallFinishes.First(x => x.Id == finish).Color };
+        }
+
+        var n = Side(o["n"]);
+        var other = Side(o["o"]);
+        return n is null && other is null ? null : new JsonObject { ["n"] = n, ["o"] = other };
     }
 
     // ---- reading leniently ------------------------------------------------------------------------------------------------------

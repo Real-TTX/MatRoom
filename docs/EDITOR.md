@@ -17,6 +17,7 @@ forbids inline script and inline style; scripts set styles through the CSSOM, `e
 | `view2d.js` | the plan in SVG and every tool on it |
 | `symbols2d.js` | the furniture seen from above (one function per kind, a box for an unknown kind) |
 | `view3d.js` | the plan in three.js: walls with their openings, floors, furniture, light, the cameras, pictures |
+| `textures.js` | the surfaces painted on a canvas: floorings and wall finishes (3D textures and the previews of the inspector) |
 | `furniture3d.js` | the furniture as 3D shapes (one builder per kind, a box for an unknown kind) |
 | `editor.js` | the page: top bar, tool bar, inspector, catalog, floors, saving (conflicts, offline), 2D ⇄ 3D, the AI panel, the journal |
 | `viewer.js` | the public page of a shared project (`/s/{token}`): 2D and 3D read-only |
@@ -65,7 +66,7 @@ view.snapshot({ width, height })         // Promise<Blob> PNG, rendered once at 
 view.destroy()
 ```
 
-It rebuilds from `store.plan` on `plan` events (debounced), follows `preview` throttled, and outlines the selection. Clicking an item or a wall in 3D calls
-`onSelect(id)`. Everything is made from code: walls split around their openings (frames, glass, door leaves), floors per room with a procedural texture
+It rebuilds from `store.plan` on `plan` events (debounced), follows `preview` throttled, and outlines the selection. Clicking an item, a wall or a floor in 3D calls
+`onSelect(id, { side })` (a floor selects its room; `side` is the face of a wall that was hit, `n` or `o`, for the wall finish in the inspector). Everything is made from code: walls split around their openings (frames, glass, door leaves), floors per room with a procedural texture
 per flooring, the furniture of `furniture3d.js`, soft light with shadows, an environment for reflections. three.js 0.187 lives in `wwwroot/lib/three`
 (`three.module.js`, `three.core.js` and the add-ons in `lib/three/addons/`, their `from 'three'` rewritten to `/lib/three/three.module.js`).

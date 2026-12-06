@@ -50,6 +50,24 @@ public sealed class PlanContentTests
     }
 
     [Fact]
+    public void Wall_faces_and_room_finishes_come_from_the_allow_list()
+    {
+        var result = PlanContent.Normalize("""
+            {"walls":[{"id":"w1","a":[0,0],"b":[400,0],"sides":{"n":{"finish":"brick"},"o":{"finish":"gold leaf","color":"#ffffff"}}},
+                      {"id":"w2","a":[400,0],"b":[400,300],"sides":{"n":{"finish":"nope"},"o":null}}],
+             "rooms":[{"id":"r1","type":"living","pts":[[0,0],[400,0],[400,300]],"finish":"wallpaperDamask"},{"id":"r2","type":"kids","pts":[[0,0],[100,0],[100,100]],"finish":"lava"}]}
+            """);
+        var plan = Parse(result.Json!);
+        var sides = plan["walls"]![0]!["sides"]!;
+        Assert.Equal("brick", sides["n"]!["finish"]!.GetValue<string>());
+        Assert.Equal("#a4553b", sides["n"]!["color"]!.GetValue<string>());     // the usual colour of the finish when none was given
+        Assert.Null(sides["o"]);                                               // an unknown finish is dropped
+        Assert.Null(plan["walls"]![1]!["sides"]);                              // nothing valid: no sides at all
+        Assert.Equal("wallpaperDamask", plan["rooms"]![0]!["finish"]!.GetValue<string>());
+        Assert.Equal("paint", plan["rooms"]![1]!["finish"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Ids_stay_unique_and_openings_follow_a_renamed_wall()
     {
         var result = PlanContent.Normalize("""

@@ -12,6 +12,7 @@ import {
   planBounds, wallLength, wallDir, wallNormal, wallHeight, openingSpan, wallsAt, roomAt, labelPoint, isDoor, flooring, polygonArea, bounds,
 } from './model.js';
 import { t } from './texts.js';
+import { paintFloor, paintWall } from './textures.js';
 
 const CM = 0.01;
 const EYE = 1.6;                 // eye height in walk mode, m
@@ -164,11 +165,29 @@ export async function createView3d(host, store, options = {}) {
 
   // ---- materials ---------------------------------------------------------------------------------------------------------------------
 
+  /** A plain material for the cut ends of a wall. */
   function wallMaterial(color) {
     let m = wallMaterials.get(color);
     if (!m) {
       m = new THREE.MeshStandardMaterial({ color, roughness: 0.93, metalness: 0 });
       wallMaterials.set(color, m);
+    }
+    return m;
+  }
+
+  /** The material of a wall finish in a colour (textures.js paints it; the pattern has its real size through the UVs of the wall faces, in metres). */
+  function finishMaterial(finish, color) {
+    const key = finish + '|' + color;
+    let m = wallMaterials.get(key);
+    if (!m) {
+      const tex = paintWall(finish, color);
+      const map = new THREE.CanvasTexture(tex.canvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
+      map.repeat.set(1 / tex.tileX, 1 / tex.tileY);
+      m = new THREE.MeshStandardMaterial({ map, roughness: tex.roughness, metalness: 0 });
+      wallMaterials.set(key, m);
     }
     return m;
   }
@@ -201,8 +220,13 @@ export async function createView3d(host, store, options = {}) {
   function floorMaterial(id) {
     let m = floorMaterials.get(id);
     if (m) { return m; }
-    const tex = makeFloorTexture(id, flooring(id).color, renderer.capabilities.getMaxAnisotropy());
-    m = new THREE.MeshStandardMaterial({ map: tex.map, roughness: tex.roughness, metalness: 0 });
+    const tex = paintFloor(id, flooring(id).color);
+    const map = new THREE.CanvasTexture(tex.canvas);
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
+    map.repeat.set(1 / tex.tileX, 1 / tex.tileY);
+    m = new THREE.MeshStandardMaterial({ map, roughness: tex.roughness, metalness: 0 });
     floorMaterials.set(id, m);
     return m;
   }
@@ -226,13 +250,28 @@ export async function createView3d(host, store, options = {}) {
     return ext;
   }
 
-  /** The colour of the wall face towards a side (+1 = the normal side) at a distance along the wall: the wall colour of the room there, else the outside plaster. */
-  function faceColor(plan, wall, along, side) {
+  /**
+   * The finish of the wall face towards a side (+1 = the normal side, "n"; −1 = "o") at a distance along the wall: the wall's own finish of that side, else the
+   * finish and colour of the room there, else the outside plaster.
+   */
+  function faceFinish(plan, wall, along, side) {
     const d = wallDir(wall), n = wallNormal(wall);
     const off = (wall.t || 12) / 2 + 8;
     const p = [wall.a[0] + d[0] * along + n[0] * off * side, wall.a[1] + d[1] * along + n[1] * off * side];
     const room = roomAt(plan, p);
-    return room ? { color: safeColor(room.wall, '#f3f0ea'), room } : { color: '#f4f2ee', room: null };
+    const own = wall.sides?.[side > 0 ? 'n' : 'o'];
+    if (own && own.finish) { return { finish: own.finish, color: safeColor(own.color, '#f3f0ea'), room }; }
+    return room ? { finish: room.finish || 'paint', color: safeColor(room.wall, '#f3f0ea'), room } : { finish: 'plaster', color: '#f4f2ee', room: null };
+  }
+
+  /** UVs of the two long faces in metres of the wall (x along the wall from a, y up): patterns run on across the pieces around the openings. */
+  function wallFaceUvs(g, offsetX, offsetY) {
+    const pos = g.attributes.position, uv = g.attributes.uv;
+    for (let i = 16; i < 24; i++) {
+      const x = pos.getX(i) + offsetX, y = pos.getY(i) + offsetY;
+      uv.setXY(i, i < 20 ? x : -x, y);
+    }
+    uv.needsUpdate = true;
   }
 
   function build() {
@@ -335,14 +374,16 @@ export async function createView3d(host, store, options = {}) {
     const piece = (u0, u1, y0, y1) => {
       if (u1 - u0 < 0.1 || y1 - y0 < 0.001) { return; }
       const mid = (u0 + u1) / 2;
-      const plus = faceColor(plan, wall, mid, 1);
-      const minus = faceColor(plan, wall, mid, -1);
+      const plus = faceFinish(plan, wall, mid, 1);
+      const minus = faceFinish(plan, wall, mid, -1);
       const w = (u1 - u0) * CM;
       const bottom = y0 <= 0 ? -SLAB : y0 * CM;
       const top = y1 * CM;
       const g = new THREE.BoxGeometry(w, top - bottom, T);
+      wallFaceUvs(g, mid * CM, (bottom + top) / 2);
       const end = wallMaterial('#f4f2ee');
-      const mesh = new THREE.Mesh(g, [end, end, capMaterial, end, wallMaterial(plus.color), wallMaterial(minus.color)]);
+      const mesh = new THREE.Mesh(g, [end, end, capMaterial, end, finishMaterial(plus.finish, plus.color), finishMaterial(minus.finish, minus.color)]);
+      mesh.userData.wallFaces = true;
       mesh.position.set(mid * CM, (bottom + top) / 2, 0);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -490,8 +531,8 @@ export async function createView3d(host, store, options = {}) {
     pickables.push(pane);
     if (sill > 0.05) {
       const mid = (op.start + op.end) / 2;
-      const plus = faceColor(plan, wall, mid, 1).room;
-      const minus = faceColor(plan, wall, mid, -1).room;
+      const plus = faceFinish(plan, wall, mid, 1).room;
+      const minus = faceFinish(plan, wall, mid, -1).room;
       if (plus && !minus) { sills(1); } else if (minus && !plus) { sills(-1); } else if (plus && minus) { boxAt(w + 0.04, 0.02, T / 2 + 0.03, (s + e) / 2, sill - 0.02, T / 4 + 0.015, openingMaterial('sill')); }
     }
     function sills(inside) {
@@ -842,7 +883,11 @@ export async function createView3d(host, store, options = {}) {
     for (const hit of hits) {
       let o = hit.object;
       while (o && !o.userData.pickId) { o = o.parent; }
-      if (o) { return { id: o.userData.pickId, point: hit.point }; }
+      if (o) {
+        // a long face of a wall: material 4 is the normal side ("n"), 5 the other one ("o")
+        const side = hit.object.userData.wallFaces && hit.face ? (hit.face.materialIndex === 4 ? 'n' : hit.face.materialIndex === 5 ? 'o' : null) : null;
+        return { id: o.userData.pickId, point: hit.point, side };
+      }
     }
     return null;
   }
@@ -874,7 +919,7 @@ export async function createView3d(host, store, options = {}) {
     if (e.type !== 'pointerup' || moved > 6 || !quick) { return; }
     const hit = pick(e.clientX, e.clientY);
     const id = hit ? hit.id : null;
-    if (opts.onSelect) { opts.onSelect(id); } else { store.select(id ? [id] : []); }
+    if (opts.onSelect) { opts.onSelect(id, { side: hit?.side || null }); } else { store.select(id ? [id] : []); }
   };
   canvas.addEventListener('pointerup', endPress);
   canvas.addEventListener('pointercancel', endPress);
@@ -1048,7 +1093,7 @@ export async function createView3d(host, store, options = {}) {
     clearSelection();
     disposeGroup(planGroup);
     kit.dispose();
-    for (const m of [...wallMaterials.values(), ...openingMaterials.values()]) { m.dispose(); }
+    for (const m of [...wallMaterials.values(), ...openingMaterials.values()]) { m.map?.dispose(); m.dispose(); }
     for (const m of floorMaterials.values()) { m.map?.dispose(); m.dispose(); }
     capMaterial.dispose(); ceilingMaterial.dispose(); plateMaterial.dispose(); slabSideMaterial.dispose();
     for (const m of [aoMaterial, blobMaterial]) { m.map.dispose(); m.dispose(); }
@@ -1089,191 +1134,4 @@ export async function createView3d(host, store, options = {}) {
     snapshot,
     destroy,
   };
-}
-
-// ---- floor textures (made once per covering, drawn on a canvas) ----------------------------------------------------------------------
-
-const ROUGHNESS = { oak: 0.55, walnut: 0.5, ash: 0.6, herringbone: 0.5, tilesLight: 0.22, tilesDark: 0.28, stone: 0.55, concrete: 0.85, carpet: 1, vinyl: 0.45 };
-
-function rng(seed) {
-  let a = seed >>> 0;
-  return () => { a = (a + 0x6D2B79F5) >>> 0; let x = a; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
-}
-
-function tone(hex, amount) {
-  const c = new THREE.Color(hex);
-  const hsl = {};
-  c.getHSL(hsl);
-  c.setHSL(hsl.h, Math.max(0, Math.min(1, hsl.s + amount * 0.2)), Math.max(0, Math.min(1, hsl.l + amount)));
-  return `#${c.getHexString()}`;
-}
-
-/** Speckles and soft blotches that wrap around the edges (the texture repeats without a seam). */
-function noise(g, size, rand, { blotches = 0, blotchSize = 60, speckles = 0, dark = 'rgba(0,0,0,0.06)', light = 'rgba(255,255,255,0.06)' } = {}) {
-  for (let i = 0; i < blotches; i++) {
-    const x = rand() * size, y = rand() * size, r = blotchSize * (0.4 + rand());
-    const grad = g.createRadialGradient(0, 0, 0, 0, 0, r);
-    const c = rand() < 0.5 ? dark : light;
-    grad.addColorStop(0, c);
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = grad;
-    for (const dx of [-size, 0, size]) {
-      for (const dy of [-size, 0, size]) {
-        if (x + dx + r < 0 || x + dx - r > size || y + dy + r < 0 || y + dy - r > size) { continue; }
-        g.save(); g.translate(x + dx, y + dy); g.fillRect(-r, -r, 2 * r, 2 * r); g.restore();
-      }
-    }
-  }
-  for (let i = 0; i < speckles; i++) {
-    g.fillStyle = rand() < 0.5 ? dark : light;
-    const s = 1 + rand() * 1.6;
-    g.fillRect(rand() * size, rand() * size, s, s);
-  }
-}
-
-function drawPlanks(g, size, rand, base, { plankPx, minLen, maxLen, knots = 0, variation = 0.05, grain = 0.08 }) {
-  const rows = Math.round(size / plankPx);
-  for (let row = 0; row < rows; row++) {
-    const y = row * plankPx;
-    let x = -rand() * maxLen;
-    while (x < size) {
-      const len = minLen + rand() * (maxLen - minLen);
-      const color = tone(base, (rand() - 0.5) * variation * 2);
-      const draw = ox => {
-        g.save();
-        g.beginPath(); g.rect(x + ox, y, len, plankPx); g.clip();
-        g.fillStyle = color; g.fillRect(x + ox, y, len, plankPx);
-        // the grain: long, slightly wavy lines
-        const lines = Math.round(plankPx / 3);
-        for (let i = 0; i < lines; i++) {
-          const ly = y + rand() * plankPx;
-          g.strokeStyle = rand() < 0.6 ? `rgba(60,35,15,${grain * (0.4 + rand())})` : `rgba(255,240,220,${grain * 0.6 * rand()})`;
-          g.lineWidth = 0.6 + rand() * 1.4;
-          g.beginPath();
-          g.moveTo(x + ox, ly);
-          const amp = 1 + rand() * 3, freq = 0.004 + rand() * 0.01, phase = rand() * 6;
-          for (let px = 0; px <= len; px += 24) { g.lineTo(x + ox + px, ly + Math.sin(px * freq + phase) * amp); }
-          g.stroke();
-        }
-        for (let k = 0; k < knots; k++) {
-          if (rand() > 0.25) { continue; }
-          const kx = x + ox + rand() * len, ky = y + plankPx * (0.3 + rand() * 0.4);
-          const grad = g.createRadialGradient(kx, ky, 0, kx, ky, 6 + rand() * 8);
-          grad.addColorStop(0, 'rgba(60,35,15,0.45)'); grad.addColorStop(1, 'rgba(60,35,15,0)');
-          g.fillStyle = grad; g.beginPath(); g.ellipse(kx, ky, 14, 6, 0, 0, Math.PI * 2); g.fill();
-        }
-        // a soft bevel at the edges of the plank
-        g.fillStyle = 'rgba(0,0,0,0.18)'; g.fillRect(x + ox, y, len, 1.5); g.fillRect(x + ox, y, 1.5, plankPx);
-        g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(x + ox, y + plankPx - 2, len, 1);
-        g.restore();
-      };
-      draw(0);
-      if (x + len > size) { draw(-size); }
-      if (x < 0) { draw(size); }
-      x += len;
-    }
-  }
-}
-
-function makeFloorTexture(id, base, anisotropy) {
-  const size = 1024;
-  const canvas = document.createElement('canvas');
-  let tileX = 2, tileY = 2;                       // metres the canvas covers
-  canvas.width = size; canvas.height = size;
-  const g = canvas.getContext('2d');
-  const rand = rng(id.split('').reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7));
-  g.fillStyle = base; g.fillRect(0, 0, size, size);
-  switch (id) {
-    case 'oak': drawPlanks(g, size, rand, base, { plankPx: 96, minLen: 380, maxLen: 900, knots: 2, variation: 0.05, grain: 0.09 }); break;          // 18.75 cm boards
-    case 'walnut': drawPlanks(g, size, rand, base, { plankPx: 96, minLen: 420, maxLen: 900, knots: 1, variation: 0.06, grain: 0.12 }); break;
-    case 'ash': drawPlanks(g, size, rand, base, { plankPx: 112, minLen: 500, maxLen: 1000, knots: 0, variation: 0.035, grain: 0.06 }); break;
-    case 'vinyl': drawPlanks(g, size, rand, base, { plankPx: 120, minLen: 600, maxLen: 1024, knots: 0, variation: 0.025, grain: 0.04 }); tileX = tileY = 2.4; break;
-    case 'herringbone': {
-      // a chevron of short blocks at 45°: two columns per tile, the canvas repeats exactly
-      const block = 128, steps = 8;
-      canvas.width = 2 * block; canvas.height = steps * block / 2;
-      const w = canvas.width, h = canvas.height;
-      g.fillStyle = base; g.fillRect(0, 0, w, h);
-      for (let col = 0; col < 2; col++) {
-        const x0 = col * block, dir = col === 0 ? 1 : -1;
-        for (let i = -2; i < steps + 2; i++) {
-          const y = i * block / 2;
-          const color = tone(base, (rand() - 0.5) * 0.12);
-          const path = () => {
-            g.beginPath();
-            if (dir > 0) { g.moveTo(x0, y); g.lineTo(x0 + block, y + block); g.lineTo(x0 + block, y + block * 1.5); g.lineTo(x0, y + block / 2); } else { g.moveTo(x0 + block, y); g.lineTo(x0, y + block); g.lineTo(x0, y + block * 1.5); g.lineTo(x0 + block, y + block / 2); }
-            g.closePath();
-          };
-          for (const oy of [0, -h, h]) {
-            g.save(); g.translate(0, oy);
-            path(); g.fillStyle = color; g.fill();
-            g.save(); path(); g.clip();
-            for (let k = 0; k < 8; k++) {
-              g.strokeStyle = `rgba(60,35,15,${0.05 + rand() * 0.08})`; g.lineWidth = 0.8;
-              const off = rand() * block / 2;
-              g.beginPath(); g.moveTo(x0, y + off); g.lineTo(x0 + block, y + off + dir * block); g.stroke();
-            }
-            g.restore();
-            path(); g.strokeStyle = 'rgba(40,25,10,0.35)'; g.lineWidth = 1.2; g.stroke();
-            g.restore();
-          }
-        }
-      }
-      tileX = 2 * 0.42; tileY = steps * 0.21;
-      break;
-    }
-    case 'tilesLight':
-    case 'tilesDark': {
-      const n = 2, cell = size / n, grout = 5;
-      g.fillStyle = id === 'tilesDark' ? tone(base, -0.1) : tone(base, -0.12);
-      g.fillRect(0, 0, size, size);
-      for (let i = 0; i < n; i++) {
-        for (let j = 0; j < n; j++) {
-          g.fillStyle = tone(base, (rand() - 0.5) * 0.04);
-          g.fillRect(i * cell + grout / 2, j * cell + grout / 2, cell - grout, cell - grout);
-          g.save(); g.beginPath(); g.rect(i * cell + grout / 2, j * cell + grout / 2, cell - grout, cell - grout); g.clip();
-          noise(g, size, rand, { blotches: 10, blotchSize: 120, speckles: 900, dark: 'rgba(0,0,0,0.035)', light: 'rgba(255,255,255,0.05)' });
-          g.restore();
-        }
-      }
-      tileX = tileY = 1.2;
-      break;
-    }
-    case 'stone': {
-      const rowH = size / 4;
-      g.fillStyle = tone(base, -0.18); g.fillRect(0, 0, size, size);
-      for (let r = 0; r < 4; r++) {
-        let x = -rand() * size / 3;
-        while (x < size) {
-          const len = size / 5 + rand() * size / 3;
-          const color = tone(base, (rand() - 0.5) * 0.1);
-          for (const ox of [0, -size, size]) {
-            if (x + ox > size || x + ox + len < 0) { continue; }
-            g.fillStyle = color; g.fillRect(x + ox + 3, r * rowH + 3, len - 6, rowH - 6);
-          }
-          x += len;
-        }
-      }
-      noise(g, size, rand, { blotches: 60, blotchSize: 70, speckles: 3000, dark: 'rgba(0,0,0,0.05)', light: 'rgba(255,255,255,0.06)' });
-      tileX = tileY = 2.4;
-      break;
-    }
-    case 'concrete':
-      noise(g, size, rand, { blotches: 140, blotchSize: 110, speckles: 6000, dark: 'rgba(0,0,0,0.05)', light: 'rgba(255,255,255,0.05)' });
-      for (let i = 0; i < 160; i++) { g.fillStyle = 'rgba(0,0,0,0.18)'; g.beginPath(); g.arc(rand() * size, rand() * size, 0.8 + rand() * 1.6, 0, Math.PI * 2); g.fill(); }
-      tileX = tileY = 2.5;
-      break;
-    case 'carpet':
-      noise(g, size, rand, { blotches: 40, blotchSize: 80, speckles: 40000, dark: 'rgba(0,0,0,0.07)', light: 'rgba(255,255,255,0.07)' });
-      tileX = tileY = 1;
-      break;
-    default:
-      noise(g, size, rand, { blotches: 40, blotchSize: 90, speckles: 4000 });
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = map.wrapT = THREE.RepeatWrapping;
-  map.anisotropy = Math.min(8, anisotropy || 1);
-  map.repeat.set(1 / tileX, 1 / tileY);
-  return { map, roughness: ROUGHNESS[id] ?? 0.6 };
 }

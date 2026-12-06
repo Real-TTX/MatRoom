@@ -5,7 +5,7 @@
     ViewData["Title"] = $"{Model.FloorName} · {Model.ProjectName}";
 }
 
-<div class="mr-editor" id="editor" data-view="@Model.StartView" data-open-ai="@Model.OpenAi">
+<div class="mr-editor" id="editor" data-editor-view="@Model.StartView" data-open-ai="@Model.OpenAi">
     <header class="mr-ebar">
         <div class="mr-ebar__left">
             <a class="mat-btn mat-btn--ghost mat-btn--icon mr-ebar__back" href="/Projects/Overview?id=@Model.ProjectId" aria-label="@L["Editor.Back"]" data-tip="@L["Editor.Back"]">@Ui.Icon("chevron-left")</a>
@@ -19,8 +19,8 @@
 
         <div class="mr-ebar__center">
             <div class="mat-seg mr-modeseg" role="group" aria-label="@L["Editor.View"]">
-                <button type="button" class="mat-seg__btn" data-mode="2d" aria-pressed="true">@Ui.Icon("top-view")<span>2D</span></button>
-                <button type="button" class="mat-seg__btn" data-mode="3d" aria-pressed="false">@Ui.Icon("cube")<span>3D</span></button>
+                <button type="button" class="mat-seg__btn" data-view-mode="2d" aria-pressed="true">@Ui.Icon("top-view")<span>2D</span></button>
+                <button type="button" class="mat-seg__btn" data-view-mode="3d" aria-pressed="false">@Ui.Icon("cube")<span>3D</span></button>
             </div>
         </div>
 

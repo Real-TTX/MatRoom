@@ -15,6 +15,9 @@ public static class Catalog
 
     public sealed record Flooring(string Id, string Color);
 
+    /// <summary>A finish of a wall face: its id, its usual colour, its group, and whether choosing it brings its own colour (brick is red, wood is wood) instead of keeping the colour of the wall.</summary>
+    public sealed record WallFinish(string Id, string Color, string Group, bool OwnColor = false);
+
     public static readonly IReadOnlyList<string> RoomTypes =
         ["living", "kitchen", "dining", "bedroom", "kids", "bathroom", "wc", "hallway", "office", "storage", "utility", "balcony", "garage", "other"];
 
@@ -27,14 +30,39 @@ public static class Catalog
         new("oak", "#c8a67a"),
         new("walnut", "#7a5539"),
         new("ash", "#e2cfae"),
+        new("smokedOak", "#6b5442"),
         new("herringbone", "#b8895a"),
         new("tilesLight", "#e9e6e1"),
         new("tilesDark", "#5d6066"),
         new("stone", "#b9b4ab"),
+        new("marble", "#ecebe7"),
+        new("terrazzo", "#e3ddd3"),
         new("concrete", "#a9a9a6"),
         new("carpet", "#9aa3a8"),
         new("vinyl", "#d6cbbb"),
     ];
+
+    public static readonly IReadOnlyList<string> FinishGroups = ["paint", "wallpaper", "masonry", "cladding"];
+
+    public static readonly IReadOnlyList<WallFinish> WallFinishes =
+    [
+        new("paint", "#f3f0ea", "paint"),
+        new("plaster", "#ece7df", "paint"),
+        new("wallpaperStripes", "#e7ddd0", "wallpaper"),
+        new("wallpaperDamask", "#e9e2d6", "wallpaper"),
+        new("wallpaperFloral", "#f1ebe1", "wallpaper"),
+        new("wallpaperGeometric", "#e4e8e6", "wallpaper"),
+        new("wallpaperLinen", "#e6dfd3", "wallpaper"),
+        new("brick", "#a4553b", "masonry", OwnColor: true),
+        new("brickWhite", "#f0ede8", "masonry", OwnColor: true),
+        new("stoneWall", "#a39a8c", "masonry", OwnColor: true),
+        new("concreteWall", "#b3b1ad", "masonry", OwnColor: true),
+        new("woodPanel", "#c8a67a", "cladding", OwnColor: true),
+        new("tilesSquare", "#f4f4f2", "cladding"),
+        new("tilesSubway", "#f6f6f4", "cladding"),
+    ];
+
+    public static bool IsWallFinish(string? id) => WallFinishes.Any(f => f.Id == id);
 
     public static readonly IReadOnlyList<string> Groups = ["living", "dining", "bedroom", "kitchen", "bathroom", "office", "decor", "structure"];
 
@@ -144,10 +172,15 @@ public static class Catalog
             items = Items.Select(i => new { kind = i.Kind, group = i.Group, label = Text.T("Catalog.Item." + i.Kind), w = i.Width, d = i.Depth, h = i.Height, color = i.Color, elev = i.Elevation }),
             rooms = RoomTypes.Select(t => new { type = t, label = RoomName(t), tint = RoomTint(t), floor = DefaultFlooring(t) }),
             floorings = Floorings.Select(f => new { id = f.Id, label = Text.T("Catalog.Floor." + f.Id), color = f.Color }),
+            finishGroups = FinishGroups.Select(g => new { id = g, label = Text.T("Catalog.FinishGroup." + g) }),
+            finishes = WallFinishes.Select(f => new { id = f.Id, label = Text.T("Catalog.Finish." + f.Id), color = f.Color, group = f.Group, ownColor = f.OwnColor }),
             openings = OpeningTypes.Select(o => new { type = o, label = Text.T("Catalog.Opening." + o), door = IsDoor(o) }),
         };
         return JsonSerializer.Serialize(data);
     }
+
+    /// <summary>The wall finishes for the instruction of the AI: id and usual colour.</summary>
+    public static string FinishesForInstruction() => string.Join(", ", WallFinishes.Select(f => $"{f.Id} ({f.Color})"));
 
     /// <summary>The catalog for the instruction of the AI: one line per kind with its usual size.</summary>
     public static string ForInstruction()

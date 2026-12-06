@@ -334,6 +334,11 @@ public static class PlanAssistant
             room["wall"] = wall;
         }
 
+        if (PlanContent.Str(answer["finish"]) is { } finish && Catalog.IsWallFinish(finish))
+        {
+            room["finish"] = finish;
+        }
+
         if (PlanContent.Str(answer["floor"]) is { } floor && Catalog.IsFlooring(floor))
         {
             room["floor"] = floor;

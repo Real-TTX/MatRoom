@@ -368,3 +368,29 @@ export function newRoom(type, pts) {
   const t = roomType(type);
   return { id: uid('r'), name: t.label, type: t.type, pts: pts.map(roundPoint), floor: t.floor, wall: '#f3f0ea' };
 }
+
+// ---- wall faces (finishes) -----------------------------------------------------------------------------------------------------------
+
+export const wallFinish = id => catalog().finishes?.find(f => f.id === id) || { id, label: id, color: '#f3f0ea', group: 'paint', ownColor: false };
+
+/** The room on one side of a wall ('n' = towards wallNormal, 'o' = the other side), looked for just beyond the face at the middle of the wall; null outside. */
+export function roomBeside(plan, wall, side) {
+  const len = wallLength(wall);
+  const d = wallDir(wall), n = wallNormal(wall);
+  const off = ((wall.t || 12) / 2 + 8) * (side === 'n' ? 1 : -1);
+  for (const along of [len / 2, len / 4, len * 3 / 4]) {
+    const p = [wall.a[0] + d[0] * along + n[0] * off, wall.a[1] + d[1] * along + n[1] * off];
+    const room = roomAt(plan, p);
+    if (room) { return room; }
+  }
+  return null;
+}
+
+/** What a wall face shows: its own finish, else the finish and colour of the room beside it, else the outside plaster. { finish, color, own, room } */
+export function faceOf(plan, wall, side) {
+  const own = wall.sides?.[side];
+  const room = roomBeside(plan, wall, side);
+  if (own?.finish) { return { finish: own.finish, color: own.color, own: true, room }; }
+  if (room) { return { finish: room.finish || 'paint', color: room.wall || '#f3f0ea', own: false, room }; }
+  return { finish: 'plaster', color: '#f4f2ee', own: false, room: null };
+}
