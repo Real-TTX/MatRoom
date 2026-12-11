@@ -4,7 +4,7 @@
      the planner keeps the changes on this device (editor.js) and saves them when the network is back. Anything else: the offline page with a button to try again.
    - The pictures of a project (/img/…) and the plans of a link are kept for the pages above. The APIs (/api, /live), the QR codes and every POST are never touched.
    - Signing out clears every copy of a page and of a picture (pwa.js sends "mr-clear"). */
-const VERSION = 'matroom-v2';
+const VERSION = 'matroom-v3';
 const PAGES = 'mr-pages';
 const SHELL = ['/offline.html', '/js/offline.js', '/matui/matui.css', '/matui/matui.js', '/css/app.css', '/css/editor.css', '/css/plan2d.css', '/css/plan3d.css',
   '/js/plan/editor.js', '/js/plan/store.js', '/js/plan/model.js', '/js/plan/texts.js', '/js/plan/view2d.js', '/js/plan/symbols2d.js', '/js/plan/textures.js',
