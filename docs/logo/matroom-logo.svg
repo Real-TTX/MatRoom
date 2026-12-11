@@ -1,9 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 40" width="170" height="40" role="img" aria-label="MatRoom">
-  <rect x="2" y="2" width="36" height="36" rx="8" fill="#8B5E3C"/>
-  <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M17.6 31H10.4a1.4 1.4 0 0 1-1.4-1.4V10.4A1.4 1.4 0 0 1 10.4 9h19.2a1.4 1.4 0 0 1 1.4 1.4v19.2a1.4 1.4 0 0 1-1.4 1.4h-3.8" stroke-width="3.2"/>
-    <path d="M21.2 9v9.6H31" stroke-width="2.3"/>
-    <path d="M25.6 31v-8" stroke-width="1.8"/>
-  </g>
+  <svg x="2" y="2" width="36" height="36" viewBox="16 16 224 224">
+    <defs>
+    <linearGradient id="mk-tile" x1="0" y1="0" x2="0.55" y2="1">
+    <stop offset="0" stop-color="#B6876B"/>
+    <stop offset="1" stop-color="#794D2A"/>
+    </linearGradient>
+    <linearGradient id="mk-paper" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#FFFFFF"/>
+    <stop offset="1" stop-color="#F8EEE7"/>
+    </linearGradient>
+    <filter id="mk-lift" x="-25%" y="-25%" width="150%" height="160%">
+    <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#331801" flood-opacity="0.4"/>
+    </filter>
+    </defs>
+    <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#mk-tile)"/>
+    <rect x="50" y="50" width="156" height="156" rx="26" fill="url(#mk-paper)" filter="url(#mk-lift)"/>
+    <path d="M124 182V150A32 32 0 0 0 92 182Z" fill="#6D411C" fill-opacity="0.22"/>
+    <path d="M124 150A32 32 0 0 0 92 182" fill="none" stroke="#6D411C" stroke-opacity="0.4" stroke-width="5"/>
+    <path d="M92 182H74V74H182V182H124" fill="none" stroke="#6D411C" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M136 74V118H156" fill="none" stroke="#6D411C" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M124 182V150" stroke="#6D411C" stroke-opacity="0.72" stroke-width="7" stroke-linecap="round"/>
+  </svg>
   <text x="46" y="28.5" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','Helvetica Neue',Arial,sans-serif" font-size="22" font-weight="700" letter-spacing="-0.4" fill="#1F1E1B">Mat<tspan fill="#8B5E3C">Room</tspan></text>
 </svg>
