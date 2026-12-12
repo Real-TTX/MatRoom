@@ -29,7 +29,7 @@ mode `#e0b48c`). The look is `airy` (`data-look` on `<html>` in every layout, Ma
   --no-launch-profile` with `ConnectionStrings__Default`, `DataDirectory` and `ASPNETCORE_URLS` (static files are then served from the source, Razor and C# need a restart).
 - **Test account (always):** `admin@example.com` / `Start12345` – the first account of a fresh stack (it becomes the administrator).
 - **Real tests are end to end in a browser**: Playwright (`playwright-core`) with **the headless shell** (`%LOCALAPPDATA%\ms-playwright\chromium_headless_shell-*`, args
-  `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist` for WebGL) – **never the installed Edge with a fresh profile** (each start costs the Windows account a failed sign-in).
+  `--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist` for WebGL) – **never Edge or Chrome with a fresh profile** (each start costs the Windows account a failed sign-in).
   Register, a project from the sample flat, select a room, flooring and colour, the catalog, draw a wall, undo, 3D (orbit, walk, sun), a picture, reload (saved), the exposé, the link as a guest
   (2D + 3D), a phone (390 px), dark mode; collect console errors (the CSP shows up there). Screenshots of the planner with `caret: 'initial'`.
 - **AI without a real provider:** a fake OpenAI-compatible server (Node: `/v1/models`, `/v1/chat/completions` answering by the situation: "The attached picture is the sketch" → walls/rooms,
