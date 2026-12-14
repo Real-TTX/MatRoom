@@ -169,5 +169,8 @@
   "Js.Editor.FinishWholeRoom":{"en":"For all walls of “{0}”","de":"Für alle Wände von „{0}“"},
   "Js.Editor.FinishReset":{"en":"Like the room again","de":"Wieder wie der Raum"},
   "Js.Editor.RoomWalls":{"en":"Walls of the room","de":"Wände des Raums"},
-  "Js.Editor.RoomWallsHint":{"en":"For every wall of the room; a single wall can be given its own finish (tap it in 3D).","de":"Für alle Wände des Raums; eine einzelne Wand bekommt einen eigenen Belag, wenn du sie antippst (in 3D)."}
+  "Js.Editor.RoomWallsHint":{"en":"For every wall of the room; a single wall can be given its own finish (tap it in 3D).","de":"Für alle Wände des Raums; eine einzelne Wand bekommt einen eigenen Belag, wenn du sie antippst (in 3D)."},
+  "Js.Editor.RoomFollows":{"en":"The floor follows the walls around it.","de":"Der Boden folgt den Wänden um ihn herum."},
+  "Js.Editor.RoomFree":{"en":"The floor is drawn freely and stays where it is when walls move.","de":"Der Boden ist frei gezeichnet und bleibt, wo er ist, wenn sich Wände bewegen."},
+  "Js.Editor.FitToWalls":{"en":"Fit to the walls","de":"An die Wände anpassen"}
 }

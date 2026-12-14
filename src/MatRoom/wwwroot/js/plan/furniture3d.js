@@ -850,6 +850,583 @@ function makeRadiator(ctx) {
   box(ctx, mat, W, 0.03, Math.max(0.04, D) * 0.6, 0, H - 0.03, 0);
 }
 
+// ---- more kinds (December 2026) --------------------------------------------------------------------------------------------------------
+
+function makePouf(ctx) {
+  const { W, D, H, color } = ctx;
+  const r = Math.min(W, D) / 2;
+  const body = cylinder(ctx, ctx.material('fabric', color), r, r * 0.96, H, 0, 0, 0, 40);
+  const top = cylinder(ctx, ctx.material('fabric', shade(color, 0.05)), r * 0.9, r, 0.03, 0, H - 0.03, 0, 40);
+  for (const m of [body, top]) { m.scale.set(W / 2 / r, 1, D / 2 / r); }
+}
+
+function makeBeanBag(ctx) {
+  const { W, D, H, color } = ctx;
+  const fabric = ctx.material('fabric', color);
+  const base = new THREE.Mesh(new THREE.SphereGeometry(0.5, 28, 18), fabric);
+  base.scale.set(W, H * 0.9, D);
+  base.position.set(0, H * 0.4, 0.02);
+  ctx.group.add(base);
+  const back = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), ctx.material('fabric', shade(color, -0.04)));
+  back.scale.set(W * 0.8, H * 0.9, D * 0.4);
+  back.position.set(0, H * 0.55, -D * 0.28);
+  ctx.group.add(back);
+}
+
+function makeLoungeChair(ctx) {
+  const { W, D, H, color } = ctx;
+  const wood = ctx.material('wood', '#5b4330');
+  const leather = ctx.material('lacquer', color);
+  // a shell of wood, seat and back cushions in leather, on a swivel foot
+  const foot = ctx.material('metal', '#2f3033');
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * Math.PI * 2 + Math.PI / 4;
+    const arm = box(ctx, foot, 0.03, 0.02, W * 0.42, Math.sin(a) * W * 0.2, 0.02, Math.cos(a) * W * 0.2);
+    arm.rotation.y = a;
+  }
+  cylinder(ctx, foot, 0.025, 0.03, 0.22, 0, 0.03, 0, 14);
+  const seat = box(ctx, wood, W * 0.9, 0.05, D * 0.62, 0, 0.26, 0.06, 0.02);
+  seat.rotation.x = -0.08;
+  cushion(ctx, leather, W * 0.8, 0.12, D * 0.58, 0, 0.3, 0.07, -0.08);
+  const shell = box(ctx, wood, W * 0.92, H - 0.32, 0.05, 0, 0.32, -D / 2 + 0.12, 0.02);
+  shell.rotation.x = -0.32;
+  cushion(ctx, leather, W * 0.78, H - 0.42, 0.12, 0, 0.38, -D / 2 + 0.18, -0.32);
+  for (const sx of [-1, 1]) { box(ctx, wood, 0.05, 0.22, D * 0.6, sx * (W / 2 - 0.04), 0.32, 0.02, 0.015); cushion(ctx, leather, 0.09, 0.05, D * 0.5, sx * (W / 2 - 0.05), 0.53, 0.03); }
+}
+
+function makeChaiseLongue(ctx) {
+  const { W, D, H, color } = ctx;
+  const fabric = ctx.material('fabric', color);
+  const legMat = ctx.material('wood', '#3b2f26');
+  fourLegs(ctx, legMat, W, D, 0.1, 0.06, 0.016);
+  box(ctx, ctx.material('fabric', shade(color, -0.06)), W, 0.18, D, 0, 0.1, 0, 0.03);
+  cushion(ctx, fabric, W - 0.06, 0.12, D - 0.06, 0, 0.27, 0);
+  // the raised end on the left, rising to the full height
+  const rest = box(ctx, fabric, 0.5, H - 0.28, D, -W / 2 + 0.25, 0.28, 0, 0.06);
+  rest.rotation.z = -0.35;
+  rest.position.x += 0.06;
+  cushion(ctx, ctx.material('fabric', shade(color, 0.08)), 0.18, 0.12, D * 0.7, -W / 2 + 0.38, 0.44, 0, 0.3);
+}
+
+function makeConsoleTable(ctx) {
+  const { W, D, H, color } = ctx;
+  const wood = ctx.material('wood', color);
+  tableTop(ctx, wood, W, D, H, 0.03);
+  const metal = ctx.material('metal', '#2f3033');
+  for (const sx of [-1, 1]) {
+    box(ctx, metal, 0.02, H - 0.03, 0.02, sx * (W / 2 - 0.04), 0, -D / 2 + 0.04);
+    box(ctx, metal, 0.02, H - 0.03, 0.02, sx * (W / 2 - 0.04), 0, D / 2 - 0.04);
+  }
+  box(ctx, wood, W - 0.08, 0.02, D - 0.06, 0, 0.18, 0);
+}
+
+function makeDisplayCabinet(ctx) {
+  const { W, D, H, color } = ctx;
+  const body = ctx.material('lacquer', color);
+  const t = 0.025;
+  box(ctx, body, W, 0.08, D, 0, 0, 0);
+  box(ctx, body, W, t, D, 0, H - t, 0);
+  box(ctx, body, t, H, D, -W / 2 + t / 2, 0, 0);
+  box(ctx, body, t, H, D, W / 2 - t / 2, 0, 0);
+  box(ctx, ctx.material('matte', shade(color, -0.1)), W - 2 * t, H, 0.01, 0, 0, -D / 2 + 0.005);
+  const shelves = Math.max(2, Math.round(H / 0.4));
+  const glassMat = ctx.material('glass', '#dcecf2');
+  for (let i = 1; i < shelves; i++) { box(ctx, glassMat, W - 2 * t, 0.008, D - 0.04, 0, 0.08 + (H - 0.1) * i / shelves, -0.01).userData.noShadow = true; }
+  const doors = W > 0.7 ? 2 : 1;
+  for (let i = 0; i < doors; i++) {
+    const dw = (W - 2 * t) / doors;
+    const g = box(ctx, glassMat, dw - 0.006, H - 0.12, 0.006, -W / 2 + t + dw * (i + 0.5), 0.09, D / 2 - 0.004);
+    g.userData.noShadow = true;
+  }
+  // a few bowls and vases behind the glass
+  const palette = ['#f2efe9', '#c9a27e', '#7d8a96', '#a9917a'];
+  for (let i = 1; i < shelves; i++) {
+    const y = 0.088 + (H - 0.1) * i / shelves;
+    cylinder(ctx, ctx.material('ceramic', palette[i % palette.length]), 0.05, 0.035, 0.14, -W * 0.2, y, -0.02, 16);
+    cylinder(ctx, ctx.material('ceramic', palette[(i + 2) % palette.length]), 0.07, 0.04, 0.06, W * 0.18, y, -0.02, 20);
+  }
+}
+
+function makeChairArm(ctx) {
+  const { W, D, H, color } = ctx;
+  const wood = ctx.material('wood', color);
+  const seatY = Math.min(0.46, H * 0.58);
+  fourLegs(ctx, wood, W, D, seatY, 0.04, 0.018);
+  cushion(ctx, ctx.material('fabric', '#d9d2c5'), W - 0.04, 0.06, D - 0.06, 0, seatY - 0.01, 0.01);
+  const back = box(ctx, wood, W - 0.04, H - seatY, 0.03, 0, seatY, -D / 2 + 0.03, 0.012);
+  back.rotation.x = -0.1;
+  for (const sx of [-1, 1]) {
+    box(ctx, wood, 0.035, 0.03, D - 0.06, sx * (W / 2 - 0.02), seatY + 0.2, 0, 0.01);
+    box(ctx, wood, 0.025, 0.2, 0.025, sx * (W / 2 - 0.02), seatY, D / 2 - 0.06);
+  }
+}
+
+function makeBedBoxspring(ctx) {
+  const { W, D, H, color, rnd } = ctx;
+  const fabric = ctx.material('fabric', color);
+  const legH = 0.06;
+  fourLegs(ctx, ctx.material('metal', '#2f3033'), W, D, legH, 0.08, 0.02);
+  const boxH = Math.max(0.2, (H - legH) * 0.48);
+  box(ctx, fabric, W, boxH, D, 0, legH, 0, 0.02);
+  const mattressH = Math.max(0.15, H - legH - boxH);
+  box(ctx, ctx.material('fabric', '#f7f6f2'), W - 0.02, mattressH, D - 0.06, 0, legH + boxH, 0.02, 0.05);
+  box(ctx, ctx.material('fabric', '#ffffff'), W - 0.04, 0.05, D - 0.12, 0, legH + boxH + mattressH - 0.01, 0.04, 0.025);
+  // a tall upholstered headboard with vertical panels
+  const panels = Math.max(3, Math.round(W / 0.3));
+  for (let i = 0; i < panels; i++) {
+    const pw = W / panels;
+    box(ctx, ctx.material('fabric', shade(color, i % 2 ? 0.02 : -0.01)), pw - 0.006, 1.2, 0.1, -W / 2 + pw * (i + 0.5), legH, -D / 2 - 0.02, 0.04);
+  }
+  const top = legH + boxH + mattressH;
+  const duvetD = (D - 0.12) * 0.62;
+  box(ctx, ctx.material('fabric', rnd() < 0.5 ? '#e7e2d8' : '#d9dee3'), W - 0.02, 0.07, duvetD, 0, top - 0.02, D / 2 - 0.04 - duvetD / 2, 0.035);
+  const pw = (W - 0.16) / 2;
+  for (const sx of [-1, 1]) { cushion(ctx, ctx.material('fabric', '#ffffff'), pw, 0.14, 0.4, sx * (pw / 2 + 0.03), top, -D / 2 + 0.3, -0.25); }
+  cushion(ctx, ctx.material('fabric', shade(color, 0.12)), W * 0.3, 0.12, 0.3, 0, top + 0.02, -D / 2 + 0.5, -0.2);
+}
+
+function makeVanity(ctx) {
+  const { W, D, H, color } = ctx;
+  const body = ctx.material('lacquer', color);
+  tableTop(ctx, body, W, D, H, 0.03);
+  fourLegs(ctx, ctx.material('wood', '#a07850'), W, D, H - 0.18, 0.04, 0.015);
+  cabinet(ctx, { w: W, h: 0.15, d: D, y: H - 0.18, color, drawers: 1, handles: 'knob' });
+  // a round mirror standing at the back
+  const mirror = new THREE.Mesh(new THREE.CylinderGeometry(Math.min(0.3, W * 0.28), Math.min(0.3, W * 0.28), 0.015, 40), ctx.material('mirror', '#d6dde0'));
+  mirror.rotation.x = Math.PI / 2;
+  mirror.position.set(0, H + Math.min(0.3, W * 0.28) + 0.04, -D / 2 + 0.04);
+  ctx.group.add(mirror);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(Math.min(0.3, W * 0.28), 0.012, 8, 40), ctx.material('metal', '#b89b6a'));
+  ring.position.copy(mirror.position);
+  ctx.group.add(ring);
+}
+
+function makeChangingTable(ctx) {
+  const { W, D, H, color } = ctx;
+  cabinet(ctx, { w: W, h: H - 0.1, d: D, color, drawers: 3, handles: 'knob', plinth: 0.06 });
+  // the pad with raised rims
+  box(ctx, ctx.material('fabric', '#cfe0e3'), W - 0.04, 0.06, D - 0.04, 0, H - 0.1, 0, 0.03);
+  const rim = ctx.material('lacquer', color);
+  box(ctx, rim, W, 0.1, 0.02, 0, H - 0.1, -D / 2 + 0.01);
+  box(ctx, rim, 0.02, 0.1, D, -W / 2 + 0.01, H - 0.1, 0);
+  box(ctx, rim, 0.02, 0.1, D, W / 2 - 0.01, H - 0.1, 0);
+}
+
+function makeToyBox(ctx) {
+  const { W, D, H, color } = ctx;
+  const body = ctx.material('lacquer', color);
+  box(ctx, body, W, H - 0.03, D, 0, 0, 0, 0.02);
+  box(ctx, ctx.material('lacquer', shade(color, -0.08)), W + 0.01, 0.03, D + 0.01, 0, H - 0.03, 0, 0.01);
+  const toys = ['#d1495b', '#00798c', '#edae49', '#66a182'];
+  cylinder(ctx, ctx.material('lacquer', toys[0]), 0.06, 0.06, 0.06, -W * 0.25, H, 0, 16);
+  box(ctx, ctx.material('lacquer', toys[1]), 0.08, 0.08, 0.08, W * 0.2, H, 0.02, 0.01);
+}
+
+function makeClothesRail(ctx) {
+  const { W, D, H, color, rnd } = ctx;
+  const metal = ctx.material('metal', color);
+  for (const sx of [-1, 1]) {
+    cylinder(ctx, metal, 0.012, 0.012, H, sx * (W / 2 - 0.02), 0, 0, 10);
+    box(ctx, metal, 0.03, 0.02, D, sx * (W / 2 - 0.02), 0, 0);
+  }
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, W, 10), metal);
+  rail.rotation.z = Math.PI / 2;
+  rail.position.set(0, H - 0.02, 0);
+  ctx.group.add(rail);
+  box(ctx, ctx.material('wood', '#c8a67a'), W - 0.06, 0.02, D - 0.06, 0, 0.18, 0);
+  const palette = ['#2f3033', '#8b8f97', '#d9d2c5', '#5f6f52', '#a4553b', '#e9e6e1', '#355c7d'];
+  const count = Math.max(3, Math.floor((W - 0.1) / 0.08));
+  for (let i = 0; i < count; i++) {
+    const x = -W / 2 + 0.08 + i * (W - 0.16) / Math.max(1, count - 1);
+    const len = 0.6 + rnd() * 0.45;
+    const g = box(ctx, ctx.material('fabric', palette[Math.floor(rnd() * palette.length)]), 0.03, len, Math.min(0.44, D * 0.95), x, H - 0.05 - len, 0, 0.01);
+    g.userData.noShadow = i % 2 === 1;
+  }
+}
+
+function makeTallCabinet(ctx, { oven = false } = {}) {
+  const { W, D, H, color } = ctx;
+  if (!oven) { cabinet(ctx, { w: W, h: H, d: D, color, doors: 1, handles: 'bar', plinth: 0.1 }); groove(ctx, W - 0.02, 0.003, 0, H * 0.55, D / 2 + 0.001); return; }
+  cabinet(ctx, { w: W, h: H, d: D, color, doors: 0, handles: 'none', plinth: 0.1 });
+  const front = D / 2 + 0.002;
+  // an oven at eye height, a microwave above, drawers below
+  box(ctx, ctx.material('glass', '#15171a'), W - 0.04, 0.56, 0.01, 0, 0.82, front);
+  box(ctx, ctx.material('matte', '#111214'), W - 0.04, 0.56, 0.004, 0, 0.82, front - 0.004);
+  barHandle(ctx, W * 0.7, 0, 1.33, front + 0.015);
+  box(ctx, ctx.material('glass', '#15171a'), W - 0.04, 0.38, 0.01, 0, 1.42, front);
+  box(ctx, ctx.material('matte', '#111214'), W - 0.04, 0.38, 0.004, 0, 1.42, front - 0.004);
+  for (const y of [0.42, 0.62]) { groove(ctx, W - 0.02, 0.003, 0, y, front); barHandle(ctx, W * 0.5, 0, y + 0.12, front + 0.012); }
+  groove(ctx, W - 0.02, 0.003, 0, 1.84, front);
+}
+
+function makeRangeHood(ctx) {
+  const { W, D, H, color, ceiling } = ctx;
+  const steel = ctx.material('metal', color);
+  box(ctx, steel, W, 0.06, D, 0, 0, 0, 0.005);
+  const lip = box(ctx, ctx.material('matte', '#2a2b2e'), W - 0.06, 0.004, D - 0.06, 0, -0.002, 0);
+  lip.userData.noShadow = true;
+  // the chimney up to the ceiling
+  const elev = (ctx.item.elev || 0) * CM;
+  const chimney = Math.max(H - 0.06, ceiling - elev - 0.06);
+  box(ctx, steel, Math.min(0.3, W * 0.35), chimney, Math.min(0.25, D * 0.5), 0, 0.06, -D / 2 + Math.min(0.25, D * 0.5) / 2);
+}
+
+function makeWalkInShower(ctx) {
+  const { W, D, H, color } = ctx;
+  box(ctx, ctx.material('stone', '#d9d7d2'), W, 0.02, D, 0, 0, 0);
+  box(ctx, ctx.material('metal', '#8d9197'), W * 0.6, 0.004, 0.06, 0, 0.02, -D / 2 + 0.1);
+  // one glass pane from floor to top along the front half, with a stay to the wall
+  const glass = ctx.material('glass', color);
+  const pw = W * 0.6;
+  const pane = box(ctx, glass, pw, H - 0.02, 0.008, -W / 2 + pw / 2, 0.02, D / 2 - 0.004);
+  pane.userData.noShadow = true;
+  const black = ctx.material('metal', '#1d1d1f');
+  box(ctx, black, pw, 0.015, 0.015, -W / 2 + pw / 2, 0.02, D / 2 - 0.004);
+  box(ctx, black, 0.015, 0.015, D, -W / 2 + pw, H - 0.1, 0);
+  // a rain shower and a hand shower on the back wall
+  cylinder(ctx, black, 0.012, 0.012, 1.1, W / 4, 1.0, -D / 2 + 0.04, 10);
+  cylinder(ctx, black, 0.15, 0.15, 0.01, W / 4, Math.min(2.1, H - 0.04), -D / 2 + 0.25, 32);
+  box(ctx, black, 0.015, 0.015, 0.22, W / 4, Math.min(2.11, H - 0.03), -D / 2 + 0.14);
+}
+
+function makeDoubleWashbasin(ctx) {
+  const { W, D, H, color } = ctx;
+  cabinet(ctx, { w: W - 0.04, h: H - 0.36, d: D - 0.04, y: 0.3, z: -0.02, color: '#cbb59a', drawers: 2, handles: 'bar', finish: 'wood' });
+  const ceramic = ctx.material('ceramic', color);
+  box(ctx, ctx.material('stone', '#e9e6e1'), W, 0.04, D, 0, H - 0.04, 0, 0.005);
+  const steel = ctx.material('metal', '#c9ccd1');
+  for (const sx of [-1, 1]) {
+    const bowl = cylinder(ctx, ceramic, Math.min(0.2, W * 0.15), Math.min(0.17, W * 0.13), 0.13, sx * W / 4, H, 0.04, 32);
+    bowl.scale.z = 0.8;
+    cylinder(ctx, steel, 0.012, 0.014, 0.24, sx * W / 4, H, -D / 2 + 0.06, 14);
+    box(ctx, steel, 0.02, 0.02, 0.12, sx * W / 4, H + 0.22, -D / 2 + 0.11, 0.008);
+  }
+}
+
+function makeMirrorCabinet(ctx) {
+  const { W, D, H, color } = ctx;
+  box(ctx, ctx.material('lacquer', color), W, H, D, 0, 0, 0, 0.005);
+  const doors = W > 0.7 ? 2 : 1;
+  for (let i = 0; i < doors; i++) {
+    const dw = W / doors;
+    const m = box(ctx, ctx.material('mirror', '#d6dde0'), dw - 0.008, H - 0.01, 0.004, -W / 2 + dw * (i + 0.5), 0.005, D / 2 + 0.002);
+    m.userData.noShadow = true;
+  }
+  const light = box(ctx, ctx.material('glow', '#fff3df'), W - 0.04, 0.012, 0.02, 0, -0.012, D / 2 - 0.02);
+  light.userData.noShadow = true;
+}
+
+function makeTowelRadiator(ctx) {
+  const { W, D, H, color } = ctx;
+  const mat = ctx.material('lacquer', color);
+  const depth = Math.max(0.03, D);
+  for (const sx of [-1, 1]) { box(ctx, mat, 0.03, H, depth, sx * (W / 2 - 0.015), 0, 0, 0.01); }
+  const bars = Math.max(4, Math.round(H / 0.06));
+  const bar = ctx.sharedGeometry('towelBar', () => new THREE.CylinderGeometry(0.011, 0.011, 1, 10));
+  for (let i = 0; i < bars; i++) {
+    if (i % 6 === 5) { continue; }
+    const m = mesh(ctx, bar, mat, 0, 0.03 + (H - 0.06) * i / (bars - 1), 0);
+    m.rotation.z = Math.PI / 2;
+    m.scale.y = W - 0.03;
+    m.userData.noShadow = true;
+  }
+  box(ctx, ctx.material('fabric', '#e9e2d6'), W * 0.7, H * 0.35, 0.02, 0, H * 0.3, depth / 2 + 0.012, 0.008);
+}
+
+function makeBidet(ctx) {
+  const { W, D, H, color } = ctx;
+  const ceramic = ctx.material('ceramic', color);
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.42, 1, 32), ceramic);
+  bowl.scale.set(W, H, D - 0.06);
+  bowl.position.set(0, H / 2, 0.03);
+  ctx.group.add(bowl);
+  box(ctx, ceramic, W * 0.9, H, 0.08, 0, 0, -D / 2 + 0.04, 0.02);
+  cylinder(ctx, ctx.material('metal', '#c9ccd1'), 0.012, 0.014, 0.08, 0, H, -D / 2 + 0.05, 12);
+}
+
+function makeDryer(ctx) {
+  const { W, D, H, color } = ctx;
+  box(ctx, ctx.material('lacquer', color), W, H, D, 0, 0, 0, 0.02);
+  box(ctx, ctx.material('matte', '#d9dadc'), W - 0.04, 0.1, 0.004, 0, H - 0.12, D / 2 + 0.002);
+  const r = Math.min(W, H) * 0.3;
+  const door = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.03, 40), ctx.material('lacquer', shade(color, -0.04)));
+  door.rotation.x = Math.PI / 2;
+  door.position.set(0, H * 0.45, D / 2 + 0.015);
+  ctx.group.add(door);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.75, 0.01, 8, 40), ctx.material('metal', '#9da1a7'));
+  ring.position.set(0, H * 0.45, D / 2 + 0.031);
+  ctx.group.add(ring);
+  box(ctx, ctx.material('matte', '#c9cbcf'), W - 0.1, 0.05, 0.004, 0, 0.05, D / 2 + 0.002);
+  knob(ctx, W / 2 - 0.08, H - 0.07, D / 2 + 0.008);
+}
+
+function makeDeskCorner(ctx) {
+  const { W, D, H, color } = ctx;
+  const wood = ctx.material('wood', color);
+  const depth = Math.min(0.8, D * 0.5, W * 0.5);
+  // along the back and down the right side
+  box(ctx, wood, W, 0.03, depth, 0, H - 0.03, -D / 2 + depth / 2, 0.006);
+  box(ctx, wood, depth, 0.03, D - depth, W / 2 - depth / 2, H - 0.03, depth / 2, 0.006);
+  const metal = ctx.material('metal', '#2f3033');
+  for (const [x, z] of [[-W / 2 + 0.05, -D / 2 + 0.05], [-W / 2 + 0.05, -D / 2 + depth - 0.05], [W / 2 - 0.05, -D / 2 + 0.05], [W / 2 - 0.05, D / 2 - 0.05], [W / 2 - depth + 0.05, D / 2 - 0.05]]) {
+    box(ctx, metal, 0.04, H - 0.03, 0.04, x, 0, z);
+  }
+  cabinet(ctx, { w: 0.4, h: H - 0.08, d: depth * 0.8, x: -W / 2 + 0.3, z: -D / 2 + depth * 0.45, color: '#e8e4dc', drawers: 3, handles: 'knob' });
+}
+
+function makeDrawerUnit(ctx) {
+  const { W, D, H, color } = ctx;
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const wheel = new THREE.Mesh(ctx.sharedGeometry('wheel', () => new THREE.SphereGeometry(0.025, 10, 8)), ctx.material('matte', '#111'));
+    wheel.position.set(sx * (W / 2 - 0.04), 0.025, sz * (D / 2 - 0.04));
+    ctx.group.add(wheel);
+  }
+  cabinet(ctx, { w: W, h: H - 0.05, d: D, y: 0.05, color, drawers: 3, handles: 'bar' });
+}
+
+function makeMonitor(ctx) {
+  const { W, H } = ctx;
+  const black = ctx.material('matte', '#1d1d1f');
+  const panelH = Math.min(H - 0.08, W * 0.6);
+  const y0 = H - panelH;
+  box(ctx, black, W, panelH, 0.025, 0, y0, -0.02, 0.006);
+  const screen = box(ctx, ctx.material('screen', '#22344f'), W - 0.016, panelH - 0.03, 0.002, 0, y0 + 0.02, -0.006);
+  screen.userData.noShadow = true;
+  const metal = ctx.material('metal', '#9a9ea4');
+  box(ctx, metal, 0.04, y0 + 0.1, 0.02, 0, 0, -0.045);
+  box(ctx, metal, Math.min(0.24, W * 0.4), 0.01, 0.16, 0, 0, -0.01, 0.004);
+  // a keyboard in front
+  box(ctx, ctx.material('lacquer', '#2f3033'), Math.min(0.44, W * 0.75), 0.015, 0.13, 0, 0, 0.22, 0.004);
+}
+
+function makeCurtain(ctx) {
+  const { W, D, H, color, ceiling } = ctx;
+  const elev = (ctx.item.elev || 0) * CM;
+  const len = Math.max(0.3, Math.min(H, ceiling - elev - 0.05));
+  const fabric = ctx.material('fabric', color);
+  // folds: rounded strips along the width, pulled to both sides
+  const folds = Math.max(6, Math.round(W / 0.09));
+  const depth = Math.max(0.04, Math.min(0.12, D));
+  for (let i = 0; i < folds; i++) {
+    const x = -W / 2 + (W / folds) * (i + 0.5);
+    const strip = box(ctx, fabric, W / folds * 1.05, len, depth * 0.55, x, 0, (i % 2 ? 1 : -1) * depth * 0.2, 0.012);
+    strip.userData.noShadow = i % 2 === 1;
+  }
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, W + 0.12, 10), ctx.material('metal', '#2f3033'));
+  rod.rotation.z = Math.PI / 2;
+  rod.position.set(0, len + 0.03, 0);
+  ctx.group.add(rod);
+}
+
+function makeWallShelf(ctx) {
+  const { W, D, H, color, rnd } = ctx;
+  const t = Math.max(0.02, Math.min(0.05, H));
+  box(ctx, ctx.material('wood', color), W, t, D, 0, 0, 0, 0.004);
+  const palette = ['#7d4e3a', '#355c7d', '#c9a227', '#6b705c', '#b5838d', '#3d405b', '#d8d2c4'];
+  let x = -W / 2 + 0.04;
+  const books = Math.max(2, Math.round(W * 6));
+  for (let i = 0; i < books && x < W * 0.1; i++) {
+    const bw = 0.02 + rnd() * 0.025, bh = 0.16 + rnd() * 0.08;
+    box(ctx, ctx.material('matte', palette[Math.floor(rnd() * palette.length)]), bw, bh, D * 0.8, x + bw / 2, t, 0).userData.noShadow = true;
+    x += bw + 0.002;
+  }
+  cylinder(ctx, ctx.material('ceramic', '#f2efe9'), 0.05, 0.04, 0.12, W * 0.3, t, 0, 16);
+  const leaf = new THREE.Mesh(ctx.sharedGeometry('foliage', () => new THREE.IcosahedronGeometry(1, 1)), ctx.material('leaf', '#5f8a4f'));
+  leaf.scale.set(0.09, 0.08, 0.09);
+  leaf.position.set(W * 0.3, t + 0.18, 0);
+  ctx.group.add(leaf);
+}
+
+function makeCeilingLamp(ctx) {
+  const { W, H, color } = ctx;
+  const r = Math.min(W, ctx.D) / 2;
+  const disc = cylinder(ctx, ctx.material('lacquer', color), r, r * 0.9, H * 0.4, 0, H * 0.6, 0, 40);
+  disc.userData.noShadow = true;
+  const glow = cylinder(ctx, ctx.material('glow', '#fff3df'), r * 0.92, r * 0.92, 0.01, 0, H * 0.58, 0, 40);
+  glow.userData.noShadow = true;
+}
+
+function makeFloorVase(ctx) {
+  const { W, H, color, rnd } = ctx;
+  const r = W / 2;
+  const points = [];
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    const radius = r * (0.55 + 0.45 * Math.sin(Math.PI * (0.15 + t * 0.85))) * (t > 0.9 ? 0.75 : 1);
+    points.push(new THREE.Vector2(Math.max(0.01, radius), t * H * 0.7));
+  }
+  const vase = new THREE.Mesh(new THREE.LatheGeometry(points, 32), ctx.material('ceramic', color));
+  ctx.group.add(vase);
+  // dried grass
+  const stem = ctx.material('matte', '#c9b58f');
+  for (let i = 0; i < 9; i++) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.004, H * 0.55, 5), stem);
+    const a = rnd() * Math.PI * 2;
+    s.position.set(Math.cos(a) * r * 0.2, H * 0.7 + H * 0.2, Math.sin(a) * r * 0.2);
+    s.rotation.set(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3);
+    s.userData.noShadow = true;
+    ctx.group.add(s);
+  }
+}
+
+function makeCoatRack(ctx) {
+  const { W, H, color } = ctx;
+  const metal = ctx.material('metal', color);
+  cylinder(ctx, metal, W * 0.3, W * 0.35, 0.03, 0, 0, 0, 24);
+  cylinder(ctx, metal, 0.015, 0.015, H - 0.03, 0, 0.03, 0, 10);
+  const palette = ['#5f6f52', '#2f3033', '#a9917a'];
+  for (let i = 0; i < 6; i++) {
+    const a = i / 6 * Math.PI * 2;
+    const hook = box(ctx, metal, 0.012, 0.012, 0.16, Math.sin(a) * 0.07, H - 0.12 - (i % 2) * 0.1, Math.cos(a) * 0.07);
+    hook.rotation.y = a;
+    hook.rotation.x = -0.5;
+    if (i < 3) {
+      const coat = box(ctx, ctx.material('fabric', palette[i]), 0.34, 0.85, 0.12, Math.sin(a) * 0.15, H - 1.05, Math.cos(a) * 0.15, 0.04);
+      coat.rotation.y = a;
+    }
+  }
+}
+
+function makeShoeCabinet(ctx) {
+  const { W, D, H, color } = ctx;
+  const flaps = Math.max(2, Math.round(H / 0.33));
+  cabinet(ctx, { w: W, h: H, d: D, color, drawers: flaps, handles: 'none', plinth: 0.04 });
+  const front = D / 2 + 0.002;
+  for (let i = 0; i < flaps; i++) { box(ctx, ctx.material('metal', '#b8bcc2'), Math.min(0.16, W * 0.2), 0.012, 0.012, 0, 0.04 + (H - 0.04) * (i + 1) / flaps - 0.05, front + 0.006); }
+}
+
+function makeUmbrellaStand(ctx) {
+  const { W, H, color } = ctx;
+  cylinder(ctx, ctx.material('metal', color), W / 2, W / 2 * 0.9, H, 0, 0, 0, 24);
+  const colors = ['#1d1d1f', '#355c7d', '#a4553b'];
+  colors.forEach((c, i) => {
+    const u = cylinder(ctx, ctx.material('fabric', c), 0.025, 0.012, 0.8, (i - 1) * 0.04, 0.05, (i % 2) * 0.03, 10);
+    u.rotation.z = (i - 1) * 0.08;
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 8, 16, Math.PI), ctx.material('wood', '#5b4330'));
+    handle.position.set((i - 1) * 0.04 + 0.035, 0.87, (i % 2) * 0.03);
+    handle.rotation.z = Math.PI;
+    ctx.group.add(handle);
+  });
+}
+
+function makeHallBench(ctx) {
+  const { W, D, H, color } = ctx;
+  const wood = ctx.material('wood', color);
+  box(ctx, wood, W, 0.04, D, 0, H - 0.04, 0, 0.006);
+  box(ctx, wood, W - 0.06, 0.02, D - 0.04, 0, 0.12, 0);
+  const metal = ctx.material('metal', '#2f3033');
+  for (const sx of [-1, 1]) { box(ctx, metal, 0.03, H - 0.04, D - 0.04, sx * (W / 2 - 0.03), 0, 0); }
+  cushion(ctx, ctx.material('fabric', '#d9d2c5'), W * 0.6, 0.05, D - 0.06, -W * 0.15, H, 0);
+  const shoes = ['#2f3033', '#8b6b4a', '#d9d9d9'];
+  shoes.forEach((c, i) => { box(ctx, ctx.material('matte', c), 0.1, 0.08, 0.27, -W / 2 + 0.15 + i * 0.22, 0.14, 0, 0.03); });
+}
+
+function makeGardenTable(ctx) {
+  const { W, D, H, color } = ctx;
+  const teak = ctx.material('wood', '#b08a5f');
+  const slats = Math.max(5, Math.round(D / 0.09));
+  for (let i = 0; i < slats; i++) { box(ctx, teak, W, 0.025, D / slats - 0.008, 0, H - 0.025, -D / 2 + (D / slats) * (i + 0.5), 0.004); }
+  const metal = ctx.material('metal', color);
+  fourLegs(ctx, metal, W, D, H - 0.025, 0.06, 0.02);
+}
+
+function makeGardenChair(ctx) {
+  const { W, D, H, color } = ctx;
+  const metal = ctx.material('metal', color);
+  const seatY = Math.min(0.45, H * 0.53);
+  fourLegs(ctx, metal, W, D, seatY, 0.04, 0.013);
+  const teak = ctx.material('wood', '#b08a5f');
+  for (let i = 0; i < 4; i++) { box(ctx, teak, W - 0.04, 0.02, (D - 0.06) / 4 - 0.008, 0, seatY, -D / 2 + 0.03 + ((D - 0.06) / 4) * (i + 0.5), 0.004); }
+  for (let i = 0; i < 3; i++) {
+    const slat = box(ctx, teak, W - 0.06, 0.07, 0.02, 0, seatY + 0.1 + i * 0.11, -D / 2 + 0.04, 0.004);
+    slat.rotation.x = -0.12;
+  }
+  for (const sx of [-1, 1]) { box(ctx, metal, 0.02, H - seatY, 0.02, sx * (W / 2 - 0.04), seatY, -D / 2 + 0.04); }
+}
+
+function makeSunLounger(ctx) {
+  const { W, D, H, color } = ctx;
+  const wood = ctx.material('wood', color);
+  for (const sx of [-1, 1]) { box(ctx, wood, 0.04, 0.08, D, sx * (W / 2 - 0.02), 0.15, 0, 0.006); }
+  fourLegs(ctx, wood, W, D, 0.15, 0.05, 0.02);
+  const flat = D * 0.65;
+  box(ctx, ctx.material('fabric', '#e9e2d6'), W - 0.08, 0.06, flat, 0, 0.22, D / 2 - flat / 2, 0.025);
+  const back = box(ctx, ctx.material('fabric', '#e9e2d6'), W - 0.08, 0.06, D - flat, 0, 0.3, -D / 2 + (D - flat) / 2 + 0.04, 0.025);
+  back.rotation.x = 0.55;
+  void H;
+}
+
+function makeParasol(ctx) {
+  const { W, H, color } = ctx;
+  const metal = ctx.material('metal', '#9a9ea4');
+  box(ctx, ctx.material('stone', '#6b6f74'), 0.45, 0.08, 0.45, 0, 0, 0, 0.01);
+  cylinder(ctx, metal, 0.02, 0.02, H - 0.1, 0, 0.08, 0, 12);
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(W / 2, 0.45, 8, 1, true), ctx.material('fabric', color));
+  canopy.material.side = THREE.DoubleSide;
+  canopy.position.y = H - 0.25;
+  ctx.group.add(canopy);
+}
+
+function makeGrill(ctx) {
+  const { W, D, H, color } = ctx;
+  const body = ctx.material('lacquer', color);
+  cabinet(ctx, { w: W * 0.55, h: H * 0.75, d: D, color, doors: 2, handles: 'bar' });
+  box(ctx, ctx.material('metal', '#c9ccd1'), W * 0.22, 0.03, D * 0.9, -W * 0.39, H * 0.75 - 0.03, 0);
+  box(ctx, ctx.material('metal', '#c9ccd1'), W * 0.22, 0.03, D * 0.9, W * 0.39, H * 0.75 - 0.03, 0);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(D * 0.45, D * 0.45, W * 0.56, 24, 1, false, 0, Math.PI), body);
+  lid.rotation.z = Math.PI / 2;
+  lid.position.set(0, H * 0.75, 0);
+  ctx.group.add(lid);
+  barHandle(ctx, W * 0.35, 0, H * 0.75 + D * 0.2, D * 0.47);
+}
+
+function makePlanter(ctx) {
+  const { W, D, H, color, rnd } = ctx;
+  box(ctx, ctx.material('matte', color), W, H, D, 0, 0, 0, 0.01);
+  box(ctx, ctx.material('matte', '#3b2f26'), W - 0.04, 0.01, D - 0.04, 0, H - 0.02, 0);
+  const geo = ctx.sharedGeometry('foliage', () => new THREE.IcosahedronGeometry(1, 1));
+  const greens = ['#5f8a4f', '#6f9a5c', '#4f7a43'];
+  const count = Math.max(3, Math.round(W / 0.15));
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.Mesh(geo, ctx.material('leaf', greens[i % 3]));
+    const s = 0.1 + rnd() * 0.08;
+    m.scale.set(s, s * 1.3, s);
+    m.position.set(-W / 2 + 0.08 + (W - 0.16) * i / Math.max(1, count - 1), H + s * 0.8, (rnd() - 0.5) * (D - 0.15));
+    ctx.group.add(m);
+  }
+}
+
+function makeSpiralStairs(ctx) {
+  const { W, D, H, color } = ctx;
+  const r = Math.min(W, D) / 2;
+  const metal = ctx.material('metal', '#2f3033');
+  cylinder(ctx, metal, 0.05, 0.05, H, 0, 0, 0, 16);
+  const steps = Math.max(8, Math.round(H / 0.19));
+  const stepGeo = new THREE.CylinderGeometry(r, r, 0.04, 16, 1, false, 0, Math.PI * 2 / 13);
+  const wood = ctx.material('wood', color);
+  for (let i = 0; i < steps; i++) {
+    const m = new THREE.Mesh(stepGeo, wood);
+    m.position.y = (H / steps) * (i + 1) - 0.02;
+    m.rotation.y = i * (Math.PI * 2 / 13);
+    ctx.group.add(m);
+    const a = i * (Math.PI * 2 / 13) + Math.PI / 13;
+    const post = cylinder(ctx, metal, 0.01, 0.01, 0.9, Math.sin(a) * (r - 0.03), (H / steps) * (i + 1), Math.cos(a) * (r - 0.03), 8);
+    post.userData.noShadow = true;
+  }
+}
+
+function makeWoodStove(ctx) {
+  const { W, D, H, color } = ctx;
+  const body = ctx.material('lacquer', color);
+  box(ctx, body, W, 0.12, D, 0, 0, 0, 0.01);
+  box(ctx, body, W, H - 0.2, D, 0, 0.12, 0, 0.02);
+  box(ctx, ctx.material('glass', '#1a1c20'), W * 0.66, (H - 0.2) * 0.45, 0.01, 0, 0.3, D / 2 + 0.002);
+  const glow = box(ctx, ctx.material('glow', '#ff8a3d'), W * 0.4, 0.06, 0.02, 0, 0.33, D / 2 - 0.05, 0.01);
+  glow.userData.noShadow = true;
+  cylinder(ctx, body, 0.075, 0.075, 0.6, 0, H - 0.08, -D * 0.1, 20);
+  box(ctx, ctx.material('stone', '#3a3b3e'), W + 0.3, 0.015, D + 0.4, 0, 0, 0.12);
+}
+
 const MAKERS = {
   sofa: makeSofa,
   sofaCorner: makeSofaCorner,
@@ -899,6 +1476,47 @@ const MAKERS = {
   stairs: makeStairs,
   column: makeColumn,
   radiator: makeRadiator,
+  pouf: makePouf,
+  beanBag: makeBeanBag,
+  loungeChair: makeLoungeChair,
+  chaiseLongue: makeChaiseLongue,
+  consoleTable: makeConsoleTable,
+  displayCabinet: makeDisplayCabinet,
+  diningTableSquare: makeDiningTable,
+  chairArm: makeChairArm,
+  bedBoxspring: makeBedBoxspring,
+  vanity: makeVanity,
+  changingTable: makeChangingTable,
+  toyBox: makeToyBox,
+  clothesRail: makeClothesRail,
+  tallCabinet: ctx => makeTallCabinet(ctx),
+  ovenTower: ctx => makeTallCabinet(ctx, { oven: true }),
+  rangeHood: makeRangeHood,
+  walkInShower: makeWalkInShower,
+  doubleWashbasin: makeDoubleWashbasin,
+  mirrorCabinet: makeMirrorCabinet,
+  towelRadiator: makeTowelRadiator,
+  bidet: makeBidet,
+  dryer: makeDryer,
+  deskCorner: makeDeskCorner,
+  drawerUnit: makeDrawerUnit,
+  monitor: makeMonitor,
+  curtain: makeCurtain,
+  wallShelf: makeWallShelf,
+  ceilingLamp: makeCeilingLamp,
+  floorVase: makeFloorVase,
+  coatRack: makeCoatRack,
+  shoeCabinet: makeShoeCabinet,
+  umbrellaStand: makeUmbrellaStand,
+  hallBench: makeHallBench,
+  gardenTable: makeGardenTable,
+  gardenChair: makeGardenChair,
+  sunLounger: makeSunLounger,
+  parasol: makeParasol,
+  grill: makeGrill,
+  planter: makePlanter,
+  spiralStairs: makeSpiralStairs,
+  woodStove: makeWoodStove,
 };
 
 /** The kinds this file draws (the tests compare them with the catalog). */

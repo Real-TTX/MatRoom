@@ -433,6 +433,242 @@ function box(w, d, color) {
   return rect(-w / 2, -d / 2, w, d, { fill: color, rx: 2 }) + line(-w / 2, -d / 2, w / 2, d / 2, 'mr-s mr-s--faint') + line(w / 2, -d / 2, -w / 2, d / 2, 'mr-s mr-s--faint');
 }
 
+// ---- more kinds (December 2026) --------------------------------------------------------------------------------------------------------
+
+function pouf(w, d, color) {
+  return ellipse(0, 0, w / 2, d / 2, { fill: color }) + ellipse(0, 0, w / 2 * 0.7, d / 2 * 0.7, { c: 'mr-s mr-s--faint' }) + circle(0, 0, Math.min(w, d) * 0.04, { c: 'mr-s mr-s--thin' });
+}
+
+function beanBag(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  return path(`M${f(x0 + w * 0.1)},${f(y0 + d * 0.25)} Q${f(0)},${f(y0 - d * 0.05)} ${f(-x0 - w * 0.1)},${f(y0 + d * 0.25)} Q${f(-x0 + w * 0.02)},${f(d * 0.2)} ${f(w * 0.25)},${f(-y0 - d * 0.04)} Q0,${f(-y0 + d * 0.03)} ${f(-w * 0.25)},${f(-y0 - d * 0.04)} Q${f(x0 - w * 0.02)},${f(d * 0.2)} ${f(x0 + w * 0.1)},${f(y0 + d * 0.25)} Z`, { fill: color })
+    + ellipse(0, d * 0.1, w * 0.26, d * 0.22, { fill: shade(color, 0.12), c: 'mr-s mr-s--thin' });
+}
+
+function loungeChair(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  return rect(x0, y0, w, d, { fill: shade(color, -0.1), rx: Math.min(w, d) * 0.3 })
+    + rect(x0 + w * 0.14, y0 + d * 0.1, w * 0.72, d * 0.32, { fill: color, rx: 8, c: 'mr-s mr-s--thin' })
+    + rect(x0 + w * 0.14, y0 + d * 0.44, w * 0.72, d * 0.46, { fill: shade(color, 0.12), rx: 8, c: 'mr-s mr-s--thin' });
+}
+
+function chaiseLongue(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  return rect(x0, y0, w, d, { fill: color, rx: 8 })
+    + rect(x0 + 2, y0 + 2, w * 0.25, d - 4, { fill: shade(color, -0.12), rx: 7, c: 'mr-s mr-s--thin' })
+    + rect(x0 + w * 0.27, y0 + 4, w * 0.71, d - 8, { fill: shade(color, 0.1), rx: 6, c: 'mr-s mr-s--thin' });
+}
+
+function displayCabinet(w, d, color) {
+  return cabinet(w, d, color, { doors: w > 70 ? 2 : 1 }) + rect(-w / 2 + 3, -d / 2 + 3, w - 6, d - 9, { fill: '#e3eef2', rx: 1, c: 'mr-s mr-s--glass' });
+}
+
+function chairArm(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  const back = Math.min(8, d * 0.16), arm = Math.min(6, w * 0.12);
+  return rect(x0 + arm, y0 + back * 0.6, w - 2 * arm, d - back * 0.6 - 2, { fill: shade(color, 0.3), rx: 5 })
+    + rect(x0, y0, w, back, { fill: color, rx: back / 2, c: 'mr-s mr-s--thin' })
+    + rect(x0, y0, arm, d * 0.85, { fill: color, rx: arm / 2, c: 'mr-s mr-s--thin' }) + rect(-x0 - arm, y0, arm, d * 0.85, { fill: color, rx: arm / 2, c: 'mr-s mr-s--thin' });
+}
+
+function bedBoxspring(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  return bed(w, d, '#e7e2d8') + rect(x0 - 1, y0 - 3, w + 2, 9, { fill: color, rx: 3, c: 'mr-s mr-s--thin' });
+}
+
+function vanity(w, d, color) {
+  return table(w, d, color, { rx: 2 }) + ellipse(0, -d / 2 + 3, Math.min(30, w * 0.28), 2.5, { fill: '#d6e4ea', c: 'mr-s mr-s--glass' });
+}
+
+function changingTable(w, d, color) {
+  return cabinet(w, d, color, { doors: 1, drawers: true }) + rect(-w / 2 + 4, -d / 2 + 4, w - 8, d - 10, { fill: '#cfe0e3', rx: 6, c: 'mr-s mr-s--thin' });
+}
+
+function toyBox(w, d, color) {
+  return rect(-w / 2, -d / 2, w, d, { fill: color, rx: 3 }) + rect(-w / 2 + 3, -d / 2 + 3, w - 6, d - 6, { rx: 2, c: 'mr-s mr-s--faint' })
+    + circle(-w * 0.2, 0, Math.min(w, d) * 0.12, { fill: '#d1495b', c: 'mr-s mr-s--thin' }) + rect(w * 0.08, -d * 0.15, d * 0.3, d * 0.3, { fill: '#00798c', c: 'mr-s mr-s--thin' });
+}
+
+function clothesRail(w, d, color) {
+  let s = line(-w / 2, 0, w / 2, 0, 'mr-s') + rect(-w / 2, -d / 2, 3, d, { fill: color }) + rect(w / 2 - 3, -d / 2, 3, d, { fill: color });
+  for (let x = -w / 2 + 8; x < w / 2 - 6; x += 8) { s += line(x - 1.5, -d * 0.38, x + 1.5, d * 0.38, 'mr-s mr-s--faint'); }
+  return s;
+}
+
+function tallCabinet(w, d, color, { oven = false } = {}) {
+  const x0 = -w / 2, y0 = -d / 2;
+  let s = rect(x0, y0, w, d, { fill: color, rx: 1 }) + line(x0 + 3, y0 + 3, -x0 - 3, -y0 - 6, 'mr-s mr-s--faint') + line(-x0 - 3, y0 + 3, x0 + 3, -y0 - 6, 'mr-s mr-s--faint');
+  s += line(x0, -y0 - 4, -x0, -y0 - 4, 'mr-s mr-s--faint');
+  if (oven) { s += rect(x0 + w * 0.15, -y0 - 3, w * 0.7, 2.5, { fill: '#2f3033', c: 'mr-s mr-s--thin' }); }
+  return s;
+}
+
+function rangeHood(w, d, color) {
+  return rect(-w / 2, -d / 2, w, d, { fill: color, rx: 1, c: 'mr-s mr-s--dash' }) + rect(-Math.min(15, w * 0.17), -d / 2, Math.min(30, w * 0.35), Math.min(25, d * 0.5), { c: 'mr-s mr-s--faint mr-s--dash' });
+}
+
+function walkInShower(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  let s = rect(x0, y0, w, d, { fill: color, rx: 1 });
+  for (let x = x0 + 10; x < -x0; x += 10) { s += line(x, y0, x, -y0, 'mr-s mr-s--faint'); }
+  s += rect(-w * 0.3, y0 + 6, w * 0.6, 3, { fill: '#8d9197', c: 'mr-s mr-s--thin' });
+  return s + line(x0, -y0 - 1, x0 + w * 0.6, -y0 - 1, 'mr-s mr-s--glass') + circle(w / 4, y0 + d * 0.3, Math.min(10, w * 0.08), { c: 'mr-s mr-s--thin' });
+}
+
+function doubleWashbasin(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  let s = rect(x0, y0, w, d, { fill: color, rx: 3 });
+  for (const sx of [-1, 1]) {
+    s += ellipse(sx * w / 4, d * 0.06, w * 0.16, d * 0.3, { fill: '#e3eef2', c: 'mr-s mr-s--thin' }) + line(sx * w / 4, y0 + 2, sx * w / 4, y0 + d * 0.22, 'mr-s');
+  }
+  return s;
+}
+
+function mirrorCabinet(w, d) {
+  return rect(-w / 2, -Math.max(d, 4) / 2, w, Math.max(d, 4), { fill: '#d6e4ea', rx: 0.5, c: 'mr-s mr-s--dash' });
+}
+
+function towelRadiator(w, d, color) {
+  const depth = Math.max(d, 5);
+  let s = rect(-w / 2, -depth / 2, w, depth, { fill: color, rx: 1 });
+  for (let x = -w / 2 + 4; x < w / 2 - 2; x += 4) { s += line(x, -depth / 2, x, depth / 2, 'mr-s mr-s--faint'); }
+  return s;
+}
+
+function bidet(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  return rect(x0, y0, w, Math.min(10, d * 0.18), { fill: shade(color, -0.04), rx: 3 })
+    + ellipse(0, y0 + d * 0.55, w * 0.46, d * 0.44, { fill: color }) + ellipse(0, y0 + d * 0.58, w * 0.3, d * 0.3, { fill: '#e3eef2', c: 'mr-s mr-s--thin' });
+}
+
+function deskCorner(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  const depth = Math.min(80, d * 0.5, w * 0.5);
+  const outline = [[x0, y0], [-x0, y0], [-x0, -y0], [-x0 - depth, -y0], [-x0 - depth, y0 + depth], [x0, y0 + depth]];
+  return polygon(outline, { fill: color }) + rect(-w * 0.15, y0 + depth * 0.15, w * 0.35, Math.min(5, depth * 0.08), { fill: '#2f3033', rx: 1, c: 'mr-s mr-s--thin' })
+    + rect(x0 + 10, y0 + depth * 0.12, 40, depth * 0.75, { rx: 1, c: 'mr-s mr-s--faint' });
+}
+
+function drawerUnit(w, d, color) {
+  return cabinet(w, d, color, { doors: 1, drawers: true }) + circle(-w / 2 + 4, d / 2 - 4, 1.8, { c: 'mr-s mr-s--thin' }) + circle(w / 2 - 4, d / 2 - 4, 1.8, { c: 'mr-s mr-s--thin' });
+}
+
+function monitor(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  return rect(x0, y0, w, Math.min(4, d * 0.25), { fill: color, rx: 1 }) + rect(-w * 0.15, y0 + 3, w * 0.3, d * 0.3, { rx: 2, c: 'mr-s mr-s--faint' })
+    + rect(-Math.min(22, w * 0.37), -y0 - Math.min(13, d * 0.6), Math.min(44, w * 0.74), Math.min(13, d * 0.6), { fill: shade(color, 0.6), rx: 1.5, c: 'mr-s mr-s--thin' });
+}
+
+function curtain(w, d, color) {
+  const depth = Math.max(d, 6);
+  let p = `M${f(-w / 2)},0`;
+  const waves = Math.max(4, Math.round(w / 12));
+  for (let i = 0; i < waves; i++) {
+    const x1 = -w / 2 + (w / waves) * (i + 0.5), x2 = -w / 2 + (w / waves) * (i + 1);
+    p += ` Q${f(x1)},${f((i % 2 ? 1 : -1) * depth * 0.5)} ${f(x2)},0`;
+  }
+  return line(-w / 2 - 4, -depth / 2, w / 2 + 4, -depth / 2, 'mr-s mr-s--thin') + path(p, { c: 'mr-s' }) + rect(-w / 2, -depth / 2, w, depth, { fill: color, c: 'mr-s mr-s--none' });
+}
+
+function wallShelf(w, d, color) {
+  return rect(-w / 2, -d / 2, w, d, { fill: color, rx: 0.5, c: 'mr-s mr-s--dash' });
+}
+
+function ceilingLamp(w, d, color) {
+  const r = Math.min(w, d) / 2;
+  return circle(0, 0, r, { fill: color, c: 'mr-s mr-s--dash' }) + circle(0, 0, r * 0.6, { c: 'mr-s mr-s--faint' }) + line(-r * 0.25, 0, r * 0.25, 0, 'mr-s mr-s--faint') + line(0, -r * 0.25, 0, r * 0.25, 'mr-s mr-s--faint');
+}
+
+function floorVase(w, d, color) {
+  const r = Math.min(w, d) / 2;
+  let s = circle(0, 0, r, { fill: color }) + circle(0, 0, r * 0.45, { fill: shade(color, -0.2), c: 'mr-s mr-s--thin' });
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; s += line(0, 0, Math.cos(a) * r * 1.2, Math.sin(a) * r * 1.2, 'mr-s mr-s--faint'); }
+  return s;
+}
+
+function coatRack(w, d, color) {
+  const r = Math.min(w, d) / 2;
+  let s = circle(0, 0, r, { c: 'mr-s mr-s--faint' }) + circle(0, 0, r * 0.15, { fill: color });
+  for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; s += line(Math.cos(a) * r * 0.15, Math.sin(a) * r * 0.15, Math.cos(a) * r * 0.75, Math.sin(a) * r * 0.75, 'mr-s'); }
+  return s;
+}
+
+function shoeCabinet(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  let s = rect(x0, y0, w, d, { fill: color, rx: 1 });
+  for (let x = x0 + 12; x < -x0 - 6; x += 16) { s += ellipse(x, 0, 4, d * 0.32, { c: 'mr-s mr-s--faint' }); }
+  return s + line(x0, -y0 - 3, -x0, -y0 - 3, 'mr-s mr-s--faint');
+}
+
+function umbrellaStand(w, d, color) {
+  const r = Math.min(w, d) / 2;
+  return circle(0, 0, r, { fill: color }) + circle(-r * 0.3, -r * 0.1, r * 0.2, { fill: '#355c7d', c: 'mr-s mr-s--thin' }) + circle(r * 0.3, r * 0.15, r * 0.2, { fill: '#a4553b', c: 'mr-s mr-s--thin' });
+}
+
+function hallBench(w, d, color) {
+  return bench(w, d, color) + rect(-w / 2 + 4, -d / 2 + 4, w * 0.55, d - 8, { fill: '#d9d2c5', rx: 4, c: 'mr-s mr-s--thin' });
+}
+
+function gardenTable(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  let s = rect(x0, y0, w, d, { fill: '#c9a87e', rx: 2 });
+  const n = Math.max(5, Math.round(d / 9));
+  for (let i = 1; i < n; i++) { s += line(x0, y0 + (d * i) / n, -x0, y0 + (d * i) / n, 'mr-s mr-s--faint'); }
+  void color;
+  return s;
+}
+
+function gardenChair(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  let s = rect(x0 + 2, y0 + 4, w - 4, d - 6, { fill: '#c9a87e', rx: 3 }) + rect(x0, y0, w, 5, { fill: color, rx: 2, c: 'mr-s mr-s--thin' });
+  for (let i = 1; i < 4; i++) { s += line(x0 + 2, y0 + 4 + (d - 6) * i / 4, -x0 - 2, y0 + 4 + (d - 6) * i / 4, 'mr-s mr-s--faint'); }
+  return s;
+}
+
+function sunLounger(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  return rect(x0, y0, w, d, { fill: color, rx: 4 }) + rect(x0 + 4, y0 + 4, w - 8, d * 0.33, { fill: '#efe9df', rx: 4, c: 'mr-s mr-s--thin' })
+    + rect(x0 + 4, y0 + d * 0.36 + 4, w - 8, d * 0.62 - 8, { fill: '#efe9df', rx: 4, c: 'mr-s mr-s--thin' });
+}
+
+function parasol(w, d, color) {
+  const r = Math.min(w, d) / 2;
+  let s = '';
+  const pts8 = [];
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; pts8.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  s += polygon(pts8, { fill: color, c: 'mr-s mr-s--dash' });
+  for (const p of pts8) { s += line(0, 0, p[0], p[1], 'mr-s mr-s--faint'); }
+  return s + circle(0, 0, Math.min(4, r * 0.06), { fill: '#6b6f74', c: 'mr-s mr-s--thin' });
+}
+
+function grill(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  let s = rect(x0, y0, w, d, { fill: '#c9ccd1', rx: 2 }) + rect(-w * 0.28, y0 + 2, w * 0.56, d - 4, { fill: color, rx: 6, c: 'mr-s mr-s--thin' });
+  for (let x = -w * 0.22; x < w * 0.24; x += 5) { s += line(x, y0 + 6, x, -y0 - 6, 'mr-s mr-s--light'); }
+  return s;
+}
+
+function planter(w, d, color) {
+  let s = rect(-w / 2, -d / 2, w, d, { fill: color, rx: 2 });
+  const n = Math.max(3, Math.round(w / 15));
+  for (let i = 0; i < n; i++) { s += circle(-w / 2 + (w / n) * (i + 0.5), 0, Math.min(d * 0.4, w / n * 0.55), { fill: i % 2 ? '#6f9a5c' : '#5f8a4f', c: 'mr-s mr-s--thin' }); }
+  return s;
+}
+
+function spiralStairs(w, d, color) {
+  const r = Math.min(w, d) / 2;
+  let s = circle(0, 0, r, { fill: color });
+  for (let i = 0; i < 13; i++) { const a = i / 13 * Math.PI * 2; s += line(Math.cos(a) * r * 0.1, Math.sin(a) * r * 0.1, Math.cos(a) * r, Math.sin(a) * r, 'mr-s mr-s--thin'); }
+  s += circle(0, 0, r * 0.1, { fill: '#2f3033', c: 'mr-s mr-s--thin' });
+  return s + path(`M${f(r * 0.6)},0 A${f(r * 0.6)},${f(r * 0.6)} 0 1 0 ${f(0)},${f(r * 0.6)}`, { c: 'mr-s' });
+}
+
+function woodStove(w, d, color) {
+  const x0 = -w / 2, y0 = -d / 2;
+  return rect(x0 - 15, y0, w + 30, d + 20, { fill: '#d4d2cd', c: 'mr-s mr-s--faint' }) + rect(x0, y0, w, d, { fill: color, rx: 3 })
+    + circle(0, -d * 0.1, Math.min(w, d) * 0.17, { fill: '#55575c', c: 'mr-s mr-s--thin' }) + ellipse(0, d * 0.3, w * 0.25, d * 0.1, { fill: '#e07a3a', c: 'mr-s mr-s--none' });
+}
+
 const KINDS = {
   sofa, sofaCorner, armchair,
   coffeeTable: (w, d, c) => table(w, d, c, { rx: 4 }),
@@ -457,6 +693,19 @@ const KINDS = {
   mirror: (w, d) => flat(w, d, '#d6e4ea', 'mr-s mr-s--glass'),
   artwork: (w, d, c) => flat(w, d, c),
   stairs, column, radiator,
+  pouf, beanBag, loungeChair, chaiseLongue,
+  consoleTable: (w, d, c) => table(w, d, c, { rx: 1 }),
+  displayCabinet,
+  diningTableSquare: (w, d, c) => table(w, d, c, { rx: 3 }),
+  chairArm, bedBoxspring, vanity, changingTable, toyBox, clothesRail,
+  tallCabinet: (w, d, c) => tallCabinet(w, d, c),
+  ovenTower: (w, d, c) => tallCabinet(w, d, c, { oven: true }),
+  rangeHood, walkInShower, doubleWashbasin, mirrorCabinet, towelRadiator, bidet,
+  dryer: (w, d, c) => appliance(w, d, c, { drum: true }),
+  deskCorner, drawerUnit, monitor, curtain, wallShelf, ceilingLamp, floorVase,
+  coatRack, shoeCabinet, umbrellaStand, hallBench,
+  gardenTable, gardenChair, sunLounger, parasol, grill, planter,
+  spiralStairs, woodStove,
 };
 
 /** The kinds this file draws (every kind of Catalog.cs). */

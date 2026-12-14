@@ -12,7 +12,8 @@ forbids inline script and inline style; scripts set styles through the CSSOM, `e
 | Module | Owns |
 | --- | --- |
 | `model.js` | the plan format (docs/PLAN-FORMAT.md) and pure geometry: lengths, polygons, snapping, formatting, the catalog, `newItem/newOpening/newRoom` |
-| `store.js` | the state: plan, selection, undo/redo, previews during a drag (`begin/preview/commit/cancel`), events |
+| `store.js` | the state: plan, selection, undo/redo, previews during a drag (`begin/preview/commit/cancel`), events; runs `rooms.js` on every change of the walls |
+| `rooms.js` | rooms that follow their walls: the faces of the wall graph, a room bound to its face (`boundFace`) takes the new inside of it when walls move (`followWalls`), new enclosed areas get a room (`autoRooms`), `fitRoom` for the inspector |
 | `texts.js` | `t(key, …args)` |
 | `view2d.js` | the plan in SVG and every tool on it |
 | `symbols2d.js` | the furniture seen from above (one function per kind, a box for an unknown kind) |
@@ -21,6 +22,21 @@ forbids inline script and inline style; scripts set styles through the CSSOM, `e
 | `furniture3d.js` | the furniture as 3D shapes (one builder per kind, a box for an unknown kind) |
 | `editor.js` | the page: top bar, tool bar, inspector, catalog, floors, saving (conflicts, offline), 2D ⇄ 3D, the AI panel, the journal |
 | `viewer.js` | the public page of a shared project (`/s/{token}`): 2D and 3D read-only |
+
+## Rooms and walls (`rooms.js`)
+
+The centre lines of the walls form a graph (split where an end meets a wall or two walls cross; loose ends dropped); its faces are the areas the walls enclose.
+The **inside** of a face is the face with every side moved in by half the thickness of its wall. A room is **bound** when its outline is the inside of a face
+(within 4 cm; the centre lines count too, for older plans); a room drawn freely (a zone in an open space, a balcony without walls) is not and stays where it is.
+
+- `store.update` and `store.preview` call `followWalls(before, draft)` when the walls changed: a bound room takes the inside of the face that continues its face
+  (the most walls in common, preferring one with the old label point). Two bound rooms in one face (the wall between them removed) merge: the bigger keeps it.
+- `store.update` and `store.commit` call `autoRooms(before, draft, newRoom)`: a new face without a room gets one; a face inside a room of before (a wall drawn
+  across it) takes that room's type, floor and walls. `replace` (the AI, a reload) takes a plan as it is.
+- The inspector of a room says whether it follows its walls; a free room inside walls offers "Fit to the walls" (`fitRoom`).
+
+In 3D a door (sill < 5 cm) gets a threshold with the floor of a room beside it, and a wall is cut into pieces where the room in front of a face changes, so a
+long wall of a flat shows each room's finish only in that room.
 
 ## `view2d.js`
 

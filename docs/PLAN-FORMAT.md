@@ -34,7 +34,7 @@ the AI and the templates. The editor (`wwwroot/js/plan/*.js`) and the 3D view re
 | `rooms[].type` | `living`, `kitchen`, `dining`, `bedroom`, `kids`, `bathroom`, `wc`, `hallway`, `office`, `storage`, `utility`, `balcony`, `garage`, `other` | allow-list (`Catalog.RoomTypes`) |
 | `rooms[].floor` | the floor covering | allow-list (`Catalog.Floorings`) |
 | `rooms[].wall` | colour of the walls inside the room | `#rrggbb` |
-| `rooms[].finish` | the finish of the walls inside the room: `paint`, `plaster`, `wallpaperStripes`, `wallpaperDamask`, `wallpaperFloral`, `wallpaperGeometric`, `wallpaperLinen`, `brick`, `brickWhite`, `stoneWall`, `concreteWall`, `woodPanel`, `tilesSquare`, `tilesSubway` | allow-list (`Catalog.WallFinishes`), default `paint` |
+| `rooms[].finish` | the finish of the walls inside the room: `paint`, `plaster`, `limewash`, `wallpaperStripes`, `wallpaperDamask`, `wallpaperFloral`, `wallpaperGeometric`, `wallpaperLinen`, `wallpaperLeaves`, `wallpaperArtDeco`, `brick`, `brickWhite`, `stoneWall`, `concreteWall`, `marbleWall`, `woodPanel`, `woodSlats`, `wainscoting`, `tilesSquare`, `tilesSubway`, `tilesZellige` | allow-list (`Catalog.WallFinishes`), default `paint` |
 | `items[].kind` | a piece of furniture of the catalog | allow-list (`Catalog.Items`) |
 | `items[].x`, `.y` | the centre | ±100 000 |
 | `items[].r` | rotation in degrees, clockwise seen from above; at 0 the back of a piece is towards −y and its front faces +y | normalised to 0 – 360 |

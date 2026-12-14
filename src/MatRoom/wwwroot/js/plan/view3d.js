@@ -187,6 +187,7 @@ export async function createView3d(host, store, options = {}) {
       map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
       map.repeat.set(1 / tex.tileX, 1 / tex.tileY);
       m = new THREE.MeshStandardMaterial({ map, roughness: tex.roughness, metalness: 0 });
+      if (tex.bump > 0) { m.bumpMap = map; m.bumpScale = tex.bump; }
       wallMaterials.set(key, m);
     }
     return m;
@@ -227,6 +228,7 @@ export async function createView3d(host, store, options = {}) {
     map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 1);
     map.repeat.set(1 / tex.tileX, 1 / tex.tileY);
     m = new THREE.MeshStandardMaterial({ map, roughness: tex.roughness, metalness: 0 });
+    if (tex.bump > 0) { m.bumpMap = map; m.bumpScale = tex.bump; }
     floorMaterials.set(id, m);
     return m;
   }
@@ -371,7 +373,24 @@ export async function createView3d(host, store, options = {}) {
     group.userData.pickId = wall.id;
     planGroup.add(group);
 
+    // a wall beside several rooms (a long wall of a flat) shows on each face the finish of the room in front of that part: the pieces are split where it changes
+    const faceKey = (u, side) => { const f = faceFinish(plan, wall, Math.max(0, Math.min(len, u)), side); return f.finish + f.color; };
     const piece = (u0, u1, y0, y1) => {
+      if (u1 - u0 < 0.1 || y1 - y0 < 0.001) { return; }
+      const step = 5;
+      let from = u0, keyN = faceKey(u0 + 0.5, 1), keyO = faceKey(u0 + 0.5, -1);
+      for (let u = u0 + step; u < u1; u += step) {
+        const kn = faceKey(u, 1), ko = faceKey(u, -1);
+        if (kn === keyN && ko === keyO) { continue; }
+        // the change lies between u − step and u: halve the gap down to 1 cm
+        let lo = u - step, hi = u;
+        while (hi - lo > 1) { const m = (lo + hi) / 2; if (faceKey(m, 1) === keyN && faceKey(m, -1) === keyO) { lo = m; } else { hi = m; } }
+        pieceOf(from, hi, y0, y1);
+        from = hi; keyN = kn; keyO = ko;
+      }
+      pieceOf(from, u1, y0, y1);
+    };
+    const pieceOf = (u0, u1, y0, y1) => {
       if (u1 - u0 < 0.1 || y1 - y0 < 0.001) { return; }
       const mid = (u0 + u1) / 2;
       const plus = faceFinish(plan, wall, mid, 1);
@@ -458,6 +477,22 @@ export async function createView3d(host, store, options = {}) {
     const boxAt = (bw, bh, bd, x, y0, z, material, cast = true) => (bw > 0.001 && bh > 0.001 ? add(new THREE.BoxGeometry(bw, bh, bd), material, x, y0 + bh / 2, z, { cast }) : null);
     const frame = openingMaterial('frame');
     objectsById.set(o.id, { kind: 'opening', object: wallGroup, box: new THREE.Box3(new THREE.Vector3(s, sill, -T / 2 - 0.02), new THREE.Vector3(e, top, T / 2 + 0.02)) });
+
+    if (isDoor(o.type) && (o.sill || 0) < 5) {
+      // the threshold: the floor of a room beside it runs through the opening (else the plate shows between the two floors)
+      const mid = (op.start + op.end) / 2;
+      const room = faceFinish(plan, wall, mid, 1).room || faceFinish(plan, wall, mid, -1).room;
+      if (room) {
+        const g = new THREE.BoxGeometry(w, SLAB, T);
+        const pos = g.attributes.position, uv = g.attributes.uv;
+        for (let i = 8; i < 12; i++) { uv.setXY(i, pos.getX(i) + (s + e) / 2, pos.getZ(i)); }
+        uv.needsUpdate = true;
+        const threshold = new THREE.Mesh(g, [slabSideMaterial, slabSideMaterial, floorMaterial(room.floor || 'oak'), slabSideMaterial, slabSideMaterial, slabSideMaterial]);
+        threshold.position.set((s + e) / 2, -SLAB / 2, 0);
+        threshold.receiveShadow = true;
+        group.add(threshold);
+      }
+    }
 
     if (o.type === 'opening') { return; }
     const swing = o.flip ? -1 : 1;             // the side the leaf opens to: +1 = the normal side

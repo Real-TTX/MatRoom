@@ -5,7 +5,7 @@ Guidance for working in this repository. Keep it in sync with the code: update i
 ## What MatRoom is
 
 A room planner in the browser (an alternative to apps like 4Plan / RoomSketcher): a **project** has **floors**; a floor is a **plan** (one JSON document, docs/PLAN-FORMAT.md) of walls,
-openings (doors, windows), rooms (polygons with type, flooring, wall colour) and furniture from a **catalog** (`Services/Plans/Catalog.cs`, ~50 kinds). The **planner** (`/Plan/{project}/{floor}`)
+openings (doors, windows), rooms (polygons with type, flooring, wall colour; a room inside walls follows them, `rooms.js`) and furniture from a **catalog** (`Services/Plans/Catalog.cs`, ~90 kinds in 10 groups, 25 floorings, 21 wall finishes). The **planner** (`/Plan/{project}/{floor}`)
 draws and edits it in **2D** (SVG) and shows it in **3D** (three.js: dollhouse, walk, top, sun, cutaway, pictures). The **AI** (optional) turns a **sketch** into a plan, **furnishes** a room or
 **changes** the plan by a request; every AI change is in a **journal** and can be undone newest-first. Results: pictures of the 3D view (gallery, cover), an **exposé** with the room schedule
 (prints), PNG/SVG of the plan, a read-only **link** `/s/<token>` (2D, 3D, schedule, optionally the pictures).
@@ -71,7 +71,7 @@ src/MatRoom
   Pages/Admin/Ai/            Index (settings, layers, limits, the full instruction), Profiles (list, edit: presets, models, ChatGPT sign-in), Runs (list, details)
   Pages/Shared/              _Layout (shell), _LayoutEditor (planner), _LayoutPublic (link), _LayoutAuth, _Menu, _ProjectHead (tabs + planner button), _AiTabs, _AiDialog, _Toolbar, _Pager, _Empty
   Resources/Texts/           the text catalog (en + de): Projects (+ Floors, Images, Gallery, Overview, Share, ShareMail, Shared, Journal, Plan), Editor (+ Js.Editor, Js.Ai, Ai.Editor, Ai.Style, Ai.Assist), Catalog, Ai, JsPlan2d, JsPlan3d, Landing …
-  wwwroot/js/plan/           model.js (format + geometry), store.js (state, undo, previews), texts.js, view2d.js + symbols2d.js (SVG editor), view3d.js + furniture3d.js (three.js), editor.js (the page), viewer.js (the link)
+  wwwroot/js/plan/           model.js (format + geometry), store.js (state, undo, previews), rooms.js (rooms follow their walls: faces of the wall graph), texts.js, view2d.js + symbols2d.js (SVG editor), view3d.js + furniture3d.js (three.js), editor.js (the page), viewer.js (the link)
   wwwroot/css/               app.css (shell pages, exposé, link), editor.css (the planner: bar, tools, inspector, sheet on phones, AI dialog), plan2d.css, plan3d.css
   wwwroot/sw.js              service worker: versioned statics cache-first, modules network-first, the planner / projects / link / pictures kept for offline; never /api, /live, QR codes or a POST
 tests/MatRoom.Tests          PlanContentTests, ProjectTests (PostgreSQL), PlatformTests/PlatformAppTests, AccountTests, HeadlessInstallTests, TextCatalogTests, IconTests

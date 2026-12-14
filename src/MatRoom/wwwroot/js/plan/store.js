@@ -7,7 +7,10 @@
 //   store.subscribe(e => { ... });   e.type: 'plan' (committed change) | 'preview' (during a drag) | 'selection' | 'floor' | 'history'
 //
 // The listeners get the event; they read store.plan themselves. A preview never reaches the undo stack nor the server (the editor saves on 'plan').
-import { normalizePlan, clonePlan, removeIds, findById } from './model.js';
+// Rooms follow their walls (rooms.js): every change of the walls, a preview too, gives a room bound to its walls the new inside of its face; a committed change
+// adds a room to an area the walls newly enclose. replace() (the AI, a reload) takes the plan as it is.
+import { normalizePlan, clonePlan, removeIds, findById, newRoom } from './model.js';
+import { followWalls, autoRooms } from './rooms.js';
 
 const MAX_UNDO = 100;
 
@@ -65,6 +68,8 @@ export function createStore({ plan, floor, readonly = false }) {
       const previous = current;
       const draft = clonePlan(current);
       if (mutator(draft) === false) { return false; }
+      followWalls(previous, draft);
+      autoRooms(previous, draft, newRoom);
       current = normalizePlan(draft);
       push(previous, label);
       version++;
@@ -87,6 +92,7 @@ export function createStore({ plan, floor, readonly = false }) {
       if (readonly || base === null) { return; }
       const draft = clonePlan(base);
       if (mutator(draft) === false) { return; }
+      followWalls(base, draft);
       current = normalizePlan(draft);
       emit('preview');
     },
@@ -96,6 +102,8 @@ export function createStore({ plan, floor, readonly = false }) {
       if (base === null) { return; }
       const previous = base;
       base = null;
+      const draft = clonePlan(current);
+      if (autoRooms(previous, draft, newRoom).length) { current = normalizePlan(draft); }
       if (JSON.stringify(previous) === JSON.stringify(current)) { emit('plan', { label, unchanged: true }); return; }
       push(previous, label);
       version++;

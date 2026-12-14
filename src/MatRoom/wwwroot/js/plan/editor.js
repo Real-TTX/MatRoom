@@ -3,6 +3,7 @@
 import { createStore } from './store.js';
 import { t, language } from './texts.js';
 import * as M from './model.js';
+import { boundFace, fitRoom } from './rooms.js';
 import { createView2d } from './view2d.js';
 import { symbolSvg } from './symbols2d.js';
 import { preview } from './textures.js';
@@ -553,6 +554,9 @@ function roomPanel(r) {
     ${field(t('Js.Editor.RoomType'), `<select class="mat-select" name="room.type">${types}</select>`)}
     <div class="mat-stats mr-stats"><div class="mat-stat"><span class="mat-stat__label">${esc(t('Js.Editor.Area'))}</span><span class="mat-stat__value">${esc(M.formatArea(M.areaM2(r.pts)))}</span></div>
       <div class="mat-stat"><span class="mat-stat__label">${esc(t('Js.Editor.Perimeter'))}</span><span class="mat-stat__value">${esc(M.formatLength(M.polygonPerimeter(r.pts)))}</span></div></div>
+    ${boundFace(store.plan, r) ? `<p class="mr-prop__hint">${esc(t('Js.Editor.RoomFollows'))}</p>`
+      : fitRoom(store.plan, r) ? `<p class="mr-prop__hint">${esc(t('Js.Editor.RoomFree'))}</p>
+      <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-do="fit-room">${icon('room-rect')}<span>${esc(t('Js.Editor.FitToWalls'))}</span></button>` : ''}
 `;
   const surfaces = `<div class="mr-subpanel"><h3>${icon('top-view')}${esc(t('Js.Editor.Flooring'))}</h3>${surfaceTiles('floor', 'room.floor', r.floor, null)}</div>
     <div class="mr-subpanel"><h3>${icon('palette')}${esc(t('Js.Editor.RoomWalls'))}</h3>
@@ -731,6 +735,14 @@ inspector.addEventListener('click', e => {
       }, t('Js.Editor.WallFinish'));
       break;
     }
+    case 'fit-room':
+      store.update(p => {
+        const room = p.rooms.find(r => r.id === id);
+        const pts = room && fitRoom(p, room);
+        if (!pts) { return false; }
+        room.pts = pts.map(q => [...q]);
+      }, t('Js.Editor.FitToWalls'));
+      break;
     case 'finish-reset':
       store.update(p => {
         const w = p.walls.find(x => x.id === id);
